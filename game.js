@@ -454,14 +454,20 @@
       });
     }
   };
-  var AUDIO = new SoundEngine(), canvas = document.getElementById("game-canvas"), ctx = canvas.getContext("2d", { alpha: !1 }), captureCanvas = document.createElement("canvas");
+  var AUDIO = new SoundEngine(), canvas = document.getElementById("game-canvas"), ctx = canvas ? canvas.getContext("2d", { alpha: !1 }) : null;
+  if (!ctx) {
+    var fb = document.getElementById("boot-fallback-msg");
+    fb && (fb.textContent = "当前设备暂不支持 Canvas 2D 画面，请更新小红书后重试。");
+    return;
+  }
+  var captureCanvas = document.createElement("canvas");
   captureCanvas.width = 400, captureCanvas.height = 428;
   var captureCtx = captureCanvas.getContext("2d", { alpha: !1 });
   function syncCaptureCanvas() {
     var sw = canvas.width, sh = canvas.height;
-    if (!(!sw || !sh)) {
-      var cropW = sw, cropH = Math.min(sh, Math.round(cropW * (428 / 400))), cyPx = ORB_CY * DPR, sy = Math.max(0, Math.min(sh - cropH, Math.round(cyPx - cropH * 0.5)));
-      captureCtx.drawImage(canvas, 0, sy, cropW, cropH, 0, 0, 400, 428);
+    if (!(!sw || !sh || !captureCtx)) {
+      var cropW = Math.min(sw, Math.round(sh * (400 / 428))), cropH = Math.min(sh, Math.round(cropW * (428 / 400))), cxPx = ORB_CX * DPR, cyPx = ORB_CY * DPR, sx = Math.max(0, Math.min(sw - cropW, Math.round(cxPx - cropW * 0.5))), sy = Math.max(0, Math.min(sh - cropH, Math.round(cyPx - cropH * 0.5)));
+      captureCtx.drawImage(canvas, sx, sy, cropW, cropH, 0, 0, 400, 428);
     }
   }
   var grainCanvas = document.createElement("canvas");
@@ -471,9 +477,31 @@
     gImg.data[gi] = gv, gImg.data[gi + 1] = gv, gImg.data[gi + 2] = gv, gImg.data[gi + 3] = 11;
   }
   gctx.putImageData(gImg, 0, 0);
-  var grainPattern = null, W = 390, H = 844, DPR = 1, ORB_CX = 195, ORB_CY = 435, ORB_R = 112;
+  var grainPattern = null, W = 390, H = 844, DPR = 1, ORB_CX = 195, ORB_CY = 435, ORB_R = 112, LAYOUT_SAFE_TOP = 0, LAYOUT_SAFE_BOTTOM = 0, LAYOUT_CAPSULE_BOTTOM = 0;
+  function applyWindowMetrics(winInfo) {
+    if (!(!winInfo || typeof winInfo != "object")) {
+      var rootStyle = document.documentElement.style, safeArea = winInfo.safeArea || {}, winH = Number(winInfo.windowHeight) || window.innerHeight || H, winW = Number(winInfo.windowWidth) || window.innerWidth || W, statusH = Number(winInfo.statusBarHeight) || 0, safeTop = Math.max(statusH, Number(safeArea.top) || 0), safeBot = safeArea.bottom ? Math.max(0, winH - Number(safeArea.bottom)) : 0;
+      LAYOUT_SAFE_TOP = safeTop, LAYOUT_SAFE_BOTTOM = safeBot, safeTop > 0 && rootStyle.setProperty("--safe-top", Math.round(safeTop) + "px"), safeBot > 0 && rootStyle.setProperty("--safe-bottom", Math.round(safeBot) + "px");
+      var mb = winInfo.menuButtons || {}, cap = mb.capsule || mb.share || mb.me || null;
+      if (cap && Number(cap.width) > 0 && Number(cap.height) > 0) {
+        var capTop = Number(cap.top) || safeTop + 6, capBot = Number(cap.bottom) || capTop + Number(cap.height), capLeft = Number(cap.left) || winW - Number(cap.width) - 12, rightReserve = Math.max(14, Math.ceil(winW - capLeft + 10));
+        LAYOUT_CAPSULE_BOTTOM = capBot;
+        var spacer = document.getElementById("capsule-spacer");
+        if (winW >= 340 && capLeft >= winW * 0.65) {
+          var hudY = Math.max(safeTop + 6, Math.round(capTop - 4));
+          rootStyle.setProperty("--hud-top-y", hudY + "px"), rootStyle.setProperty("--hud-right-pad", "14px"), rootStyle.setProperty("--hud-sub-y", Math.round(Math.max(capBot, hudY + 46) + 8) + "px"), spacer && (spacer.style.minWidth = rightReserve + "px");
+        } else {
+          var dropY = Math.round(capBot + 8);
+          rootStyle.setProperty("--hud-top-y", dropY + "px"), rootStyle.setProperty("--hud-right-pad", "14px"), rootStyle.setProperty("--hud-sub-y", dropY + 54 + "px"), spacer && (spacer.style.minWidth = "16px");
+        }
+      } else safeTop > 0 && (rootStyle.setProperty("--hud-top-y", Math.round(safeTop + 8) + "px"), rootStyle.setProperty("--hud-sub-y", Math.round(safeTop + 64) + "px"));
+      resize();
+    }
+  }
   function resize() {
-    syncAppHeight(), DPR = Math.min(window.devicePixelRatio || 1, 2), W = window.innerWidth, H = window.innerHeight, canvas.width = Math.round(W * DPR), canvas.height = Math.round(H * DPR), ctx.setTransform(DPR, 0, 0, DPR, 0, 0), grainPattern = ctx.createPattern(grainCanvas, "repeat"), ORB_CX = W * 0.5, ORB_CY = H * 0.51, ORB_R = Math.min(W * 0.3, H * 0.192, 146);
+    syncAppHeight(), DPR = Math.min(window.devicePixelRatio || 1, 2), W = window.innerWidth, H = window.innerHeight, canvas.width = Math.round(W * DPR), canvas.height = Math.round(H * DPR), ctx.setTransform(DPR, 0, 0, DPR, 0, 0), grainPattern = ctx.createPattern(grainCanvas, "repeat");
+    var topClear = Math.max(LAYOUT_CAPSULE_BOTTOM + 68, LAYOUT_SAFE_TOP + 126, H < 600 ? 84 : 132), botClear = LAYOUT_SAFE_BOTTOM + (W < 358 ? 116 : H < 600 ? 64 : 96), availH = Math.max(140, H - topClear - botClear);
+    ORB_CX = W * 0.5, ORB_CY = topClear + availH * 0.5, ORB_R = Math.max(54, Math.min(W * 0.295, availH * 0.365, 146));
   }
   window.addEventListener("resize", resize, { passive: !0 }), resize();
   var bootPlaceholder = document.getElementById("boot-placeholder"), bootFallbackMsg = document.getElementById("boot-fallback-msg");
@@ -1157,7 +1185,25 @@
     }
   }
   var stage = document.getElementById("stage-wrap");
-  stage.addEventListener("pointerdown", onPointerDown, { passive: !1 }), window.addEventListener("pointermove", onPointerMove, { passive: !1 }), window.addEventListener("pointerup", onPointerUp, { passive: !1 }), window.addEventListener("pointercancel", onPointerUp, { passive: !1 }), document.addEventListener("touchmove", function(e) {
+  typeof window.PointerEvent == "function" ? (stage.addEventListener("pointerdown", onPointerDown, { passive: !1 }), window.addEventListener("pointermove", onPointerMove, { passive: !1 }), window.addEventListener("pointerup", onPointerUp, { passive: !1 }), window.addEventListener("pointercancel", onPointerUp, { passive: !1 })) : (stage.addEventListener("touchstart", function(e) {
+    if (!(!e.changedTouches || !e.changedTouches[0])) {
+      var t0 = e.changedTouches[0];
+      onPointerDown({ target: e.target, pointerId: t0.identifier, clientX: t0.clientX, clientY: t0.clientY, preventDefault: function() {
+        e.preventDefault();
+      } });
+    }
+  }, { passive: !1 }), window.addEventListener("touchmove", function(e) {
+    if (!(!e.changedTouches || !e.changedTouches[0])) {
+      var t0 = e.changedTouches[0];
+      onPointerMove({ pointerId: t0.identifier, clientX: t0.clientX, clientY: t0.clientY, preventDefault: function() {
+        e.preventDefault();
+      } });
+    }
+  }, { passive: !1 }), window.addEventListener("touchend", function(e) {
+    !e.changedTouches || !e.changedTouches[0] || onPointerUp({ pointerId: e.changedTouches[0].identifier });
+  }, { passive: !1 }), window.addEventListener("touchcancel", function(e) {
+    !e.changedTouches || !e.changedTouches[0] || onPointerUp({ pointerId: e.changedTouches[0].identifier });
+  }, { passive: !1 })), document.addEventListener("touchmove", function(e) {
     STATE.phase !== "ended" && !isKitPanelOpen() && e.preventDefault();
   }, { passive: !1 }), document.addEventListener("gesturestart", function(e) {
     e.preventDefault();
@@ -1424,7 +1470,30 @@
       friendBeat: FRIEND_BEAT,
       orbCenter: { x: ORB_CX, y: ORB_CY, r: ORB_R }
     };
-  }, initXhsKit(), resetRound(), render(0.016), syncCaptureCanvas(), STATE.rafId = requestAnimationFrame(tick), (KIT && KIT.ready ? KIT.ready : Promise.resolve()).then(loadSaveAsync).then(function() {
+  }, initXhsKit(), resetRound(), render(0.016), syncCaptureCanvas(), STATE.rafId = requestAnimationFrame(tick);
+  function syncXhsWindowInfo() {
+    try {
+      var opts = window.xhs && window.xhs.launchOptions;
+      opts && opts.miniToolEnv && opts.miniToolEnv.windowInfo && applyWindowMetrics(opts.miniToolEnv.windowInfo);
+    } catch (e) {
+    }
+    if (KIT && KIT.platform && typeof KIT.platform.windowInfo == "function")
+      KIT.platform.windowInfo().then(function(info) {
+        info && applyWindowMetrics(info);
+      }, function() {
+      });
+    else if (hasXhsApi("getWindowInfo", 9490))
+      try {
+        xhsMini().getWindowInfo().then(function(info) {
+          info && applyWindowMetrics(info);
+        }, function() {
+        });
+      } catch (e) {
+      }
+  }
+  (KIT && KIT.ready ? KIT.ready : Promise.resolve()).then(function() {
+    return syncXhsWindowInfo(), loadSaveAsync();
+  }).then(function() {
     AUDIO.muted = SAVE.muted, syncMuteUI(), STATE.firstGameGuaranteedUsed = SAVE.gamesPlayed > 0, STATE.ghostTarget = Math.max(SAVE.bestScore, FRIEND_BEAT), updateGhostRail();
-  });
+  }), window.addEventListener("resize", syncXhsWindowInfo, { passive: !0 });
 })();
