@@ -1983,6 +1983,8 @@
     // Pointer / Continuous Drag
     dragging: false,
     pointerId: null,
+    snappedInThisStroke: false,
+    postSnapCool: 0,
     anchorX: 0,
     anchorY: 0,
     pointerX: 0,
@@ -2581,7 +2583,9 @@
     STATE.nextIsChain = upcoming.isChain;
     updateNextHookUI();
 
-    // Seamlessly re-anchor drag so player can keep dragging in a continuous single stroke!
+    // Seamlessly re-anchor drag with a brief 110ms follow-through grace so lifting thumb after snap never breaks combo
+    STATE.snappedInThisStroke = true;
+    STATE.postSnapCool = 0.11;
     STATE.anchorX = STATE.pointerX;
     STATE.anchorY = STATE.pointerY;
     STATE.pullDist = 0;
@@ -2877,6 +2881,8 @@
     STATE.ghostPassed = false;
     STATE.dragging = false;
     STATE.pointerId = null;
+    STATE.snappedInThisStroke = false;
+    STATE.postSnapCool = 0;
     STATE.pullDist = 0;
     STATE.pullProgress = 0;
     STATE.smoothPullX = 0;
@@ -2992,6 +2998,8 @@
 
     STATE.dragging = true;
     STATE.pointerId = e.pointerId;
+    STATE.snappedInThisStroke = false;
+    STATE.postSnapCool = 0;
     STATE.anchorX = e.clientX;
     STATE.anchorY = e.clientY;
     STATE.pointerX = e.clientX;
@@ -3025,6 +3033,14 @@
     STATE.pointerX = e.clientX;
     STATE.pointerY = e.clientY;
 
+    if (STATE.postSnapCool > 0) {
+      STATE.anchorX = STATE.pointerX;
+      STATE.anchorY = STATE.pointerY;
+      STATE.pullDist = 0;
+      STATE.pullProgress = 0;
+      return;
+    }
+
     const dx = STATE.pointerX - STATE.anchorX;
     const dy = STATE.pointerY - STATE.anchorY;
     const dist = Math.hypot(dx, dy);
@@ -3052,6 +3068,9 @@
 
     // Viscoelastic slow recoil when released before snap
     const prog = STATE.pullProgress;
+    const alreadySnapped = STATE.snappedInThisStroke;
+    STATE.snappedInThisStroke = false;
+    STATE.postSnapCool = 0;
     if (prog > 0.08) {
       for (let i = 0; i < N; i++) {
         const a = (i / N) * Math.PI * 2;
@@ -3061,7 +3080,7 @@
       if (prog >= CONFIG.NEAR_MISS_RATIO) {
         const remainPct = Math.max(1, Math.round((1 - prog) * 100));
         breakCombo(`就差 ${remainPct}% 绽裂!`);
-      } else if (prog >= CONFIG.MISS_RELEASE_RATIO) {
+      } else if (!alreadySnapped && prog >= CONFIG.MISS_RELEASE_RATIO) {
         breakCombo(STATE.combo > 0 ? '断连回弹' : '');
       } else {
         AUDIO.playRecoil(false);
@@ -3307,16 +3326,16 @@
       ctx.closePath();
 
       const tGrad = ctx.createLinearGradient(neckX, neckY, tx, ty);
-      tGrad.addColorStop(0, mat.stops[2]);
-      tGrad.addColorStop(0.55, mat.stops[1]);
-      tGrad.addColorStop(1, mat.stops[0]);
+      tGrad.addColorStop(0, mat.stops[3]);
+      tGrad.addColorStop(0.58, mat.stops[2]);
+      tGrad.addColorStop(1, mat.stops[1]);
       ctx.fillStyle = tGrad;
-      ctx.globalAlpha = 0.88;
+      ctx.globalAlpha = 0.94;
       ctx.fill();
 
       // Delicate luminous edge on stretching filament
-      ctx.strokeStyle = p >= CONFIG.NEAR_MISS_RATIO ? 'rgba(255, 244, 198, 0.88)' : mat.rim;
-      ctx.lineWidth = p >= CONFIG.NEAR_MISS_RATIO ? 1.6 : 1.0;
+      ctx.strokeStyle = p >= CONFIG.NEAR_MISS_RATIO ? 'rgba(255, 244, 198, 0.72)' : mat.caustic;
+      ctx.lineWidth = p >= CONFIG.NEAR_MISS_RATIO ? 1.4 : 0.95;
       ctx.stroke();
 
       // Crisp specular highlight dot on pinched tip droplet
@@ -3670,6 +3689,7 @@
       STATE.elapsed += dt;
       STATE.timeLeft = Math.max(0, STATE.timeLeft - dt);
       if (STATE.chainCooldown > 0) STATE.chainCooldown = Math.max(0, STATE.chainCooldown - dt);
+      if (STATE.postSnapCool > 0) STATE.postSnapCool = Math.max(0, STATE.postSnapCool - dt);
 
       // Timer HUD & Last-5s Heartbeat Rush
       dom.timerVal.textContent = STATE.timeLeft.toFixed(1);
