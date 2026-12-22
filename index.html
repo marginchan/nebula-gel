@@ -1,0 +1,3789 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="theme-color" content="#0B0E16" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g' cx='32%25' cy='28%25' r='70%25'%3E%3Cstop offset='0%25' stop-color='%23F4FAFF'/%3E%3Cstop offset='45%25' stop-color='%2389C8EC'/%3E%3Cstop offset='100%25' stop-color='%231E304B'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='28' fill='url(%23g)'/%3E%3C/svg%3E" />
+<title>星云捏捏 · Nebula Gel</title>
+<style>
+  :root {
+    --bg-deep: #0B0E16;
+    --glass-bg: rgba(255, 255, 255, 0.085);
+    --glass-bg-strong: rgba(24, 28, 40, 0.72);
+    --glass-border: rgba(255, 255, 255, 0.16);
+    --glass-highlight: rgba(255, 255, 255, 0.24);
+    --text-primary: rgba(255, 255, 255, 0.96);
+    --text-secondary: rgba(235, 240, 252, 0.66);
+    --text-tertiary: rgba(215, 224, 245, 0.44);
+    --accent: #7CE2FF;
+    --accent-soft: rgba(124, 226, 255, 0.22);
+    --gold-grad: linear-gradient(135deg, #FFF5D6 0%, #E7C37E 38%, #C49648 70%, #F7E0A8 100%);
+    --coral: #FF5E6C;
+    --spring: cubic-bezier(0.22, 1.35, 0.36, 1);
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: none;
+    background: var(--bg-deep);
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+
+  #stage-wrap {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  #game-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+  }
+
+  /* Subtle urgency vignette for last 5 seconds */
+  #urgency-vignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(circle at 50% 50%, transparent 52%, rgba(255, 78, 98, 0.28) 100%);
+    transition: opacity 0.25s var(--ease-out);
+    z-index: 4;
+  }
+  #urgency-vignette.active {
+    opacity: 1;
+    animation: vignettePulse 1s ease-in-out infinite;
+  }
+  @keyframes vignettePulse {
+    0%, 100% { opacity: 0.42; }
+    35% { opacity: 0.95; }
+  }
+
+  /* Fever aurora edge shimmer */
+  #fever-aura {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    box-shadow: inset 0 0 64px rgba(130, 224, 255, 0.34), inset 0 0 110px rgba(192, 138, 255, 0.22);
+    transition: opacity 0.35s var(--ease-out);
+    z-index: 3;
+  }
+  #fever-aura.active {
+    opacity: 1;
+    animation: feverBreath 1.4s ease-in-out infinite;
+  }
+  @keyframes feverBreath {
+    0%, 100% { opacity: 0.65; }
+    50% { opacity: 1; }
+  }
+
+  /* Frosted Glass Surface Utility */
+  .glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(22px) saturate(165%);
+    -webkit-backdrop-filter: blur(22px) saturate(165%);
+    border: 1px solid var(--glass-border);
+    box-shadow:
+      inset 0 1px 0 var(--glass-highlight),
+      0 10px 30px rgba(0, 0, 0, 0.28);
+  }
+  .glass-deep {
+    background: var(--glass-bg-strong);
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.26),
+      0 20px 56px rgba(0, 0, 0, 0.52);
+  }
+
+  /* Top Persistent HUD */
+  #hud-top {
+    position: fixed;
+    top: calc(var(--safe-top) + 12px);
+    left: calc(var(--safe-left) + 14px);
+    right: calc(var(--safe-right) + 14px);
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 10px;
+    z-index: 12;
+    pointer-events: none;
+  }
+
+  .hud-score-pill {
+    justify-self: start;
+    display: inline-flex;
+    flex-direction: column;
+    padding: 6px 12px 7px;
+    border-radius: 18px;
+    min-width: 96px;
+    max-width: 132px;
+    transition: transform 0.28s var(--spring);
+  }
+  .hud-score-pill.bump {
+    transform: scale(1.07);
+  }
+  .hud-score-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .hud-label {
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--text-tertiary);
+    text-transform: uppercase;
+    line-height: 1.1;
+  }
+  .hud-score-row {
+    display: flex;
+    align-items: baseline;
+    margin-top: 2px;
+  }
+  #hud-score {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    color: var(--text-primary);
+  }
+  #hud-mult {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.12);
+    color: var(--accent);
+    opacity: 0;
+    transform: scale(0.8);
+    transition: opacity 0.2s var(--ease-out), transform 0.28s var(--spring), background 0.25s;
+  }
+  #hud-mult.show {
+    opacity: 1;
+    transform: scale(1);
+  }
+  #hud-mult.fever {
+    background: linear-gradient(135deg, rgba(132, 232, 255, 0.34), rgba(214, 152, 255, 0.36));
+    color: #FFFFFF;
+  }
+  #hud-mult.gamble {
+    background: linear-gradient(135deg, rgba(255, 224, 148, 0.38), rgba(218, 162, 68, 0.44));
+    color: #FFF4D4;
+  }
+
+  .hud-timer-pill {
+    justify-self: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 8px 15px;
+    border-radius: 999px;
+    min-width: 84px;
+    transition: transform 0.25s var(--spring), border-color 0.25s, background 0.25s;
+  }
+  .hud-timer-pill.urgent {
+    border-color: rgba(255, 94, 108, 0.56);
+    background: rgba(255, 68, 88, 0.2);
+  }
+  .hud-timer-pill.heartbeat {
+    transform: scale(1.2);
+  }
+  #hud-timer {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    color: var(--text-primary);
+    transition: color 0.2s;
+  }
+  .hud-timer-pill.urgent #hud-timer {
+    color: #FF8E98;
+  }
+  .timer-unit {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-tertiary);
+    margin-top: 4px;
+  }
+
+  .hud-right {
+    justify-self: end;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: auto;
+  }
+  .icon-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: transform 0.22s var(--spring), background 0.2s, opacity 0.2s;
+    outline: none;
+  }
+  .icon-btn:active {
+    transform: scale(0.92);
+  }
+  .icon-btn.muted {
+    color: var(--text-tertiary);
+  }
+  .icon-btn svg {
+    width: 19px;
+    height: 19px;
+    display: block;
+  }
+
+  /* Combo & Dynamic Island Strip (sits cleanly above the orb, never blocks it) */
+  #hud-sub {
+    position: fixed;
+    top: calc(var(--safe-top) + 74px);
+    left: 20px;
+    right: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    z-index: 11;
+    pointer-events: none;
+  }
+
+  #combo-cluster {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    opacity: 0;
+    transform: translateY(-6px) scale(0.88);
+    transition: opacity 0.22s var(--ease-out), transform 0.34s var(--spring);
+  }
+  #combo-cluster.active {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  #combo-cluster.pop {
+    transform: translateY(0) scale(1.12);
+  }
+  .combo-line {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+  }
+  #combo-num {
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    background: linear-gradient(180deg, #FFFFFF 15%, rgba(212, 232, 255, 0.78) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  #combo-cluster.fever #combo-num {
+    background: linear-gradient(135deg, #FFFFFF 0%, #99ECFF 48%, #E0B3FF 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+  #combo-tag {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+  }
+  #combo-cluster.fever #combo-tag {
+    color: #A8F0FF;
+  }
+  .combo-bar-track {
+    width: 112px;
+    height: 3.5px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+    margin-top: 5px;
+  }
+  #combo-bar-fill {
+    width: 100%;
+    height: 100%;
+    border-radius: 99px;
+    transform-origin: left center;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.65), var(--accent));
+    transition: background 0.25s;
+  }
+  #combo-cluster.fever #combo-bar-fill {
+    background: linear-gradient(90deg, #7FE6FF, #D6A2FF, #FFE39E);
+  }
+  #combo-near-hint {
+    margin-top: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: rgba(255, 234, 174, 0.92);
+    opacity: 0;
+    transform: translateY(-2px);
+    transition: opacity 0.2s, transform 0.25s var(--spring);
+  }
+  #combo-near-hint.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Dynamic Island Toast (Achievements, Unlocks, Gamble Active Banner) */
+  #island-toast {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--text-primary);
+    opacity: 0;
+    transform: translateY(-10px) scale(0.84);
+    transition: opacity 0.24s var(--ease-out), transform 0.4s var(--spring);
+    max-width: calc(100vw - 48px);
+    white-space: nowrap;
+  }
+  #island-toast.show {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  #island-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+    box-shadow: 0 0 10px var(--accent);
+  }
+
+  /* High-Stakes Active Banner */
+  #gamble-banner {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #FFF4D6;
+    border: 1px solid rgba(244, 206, 126, 0.48);
+    background: rgba(196, 144, 56, 0.22);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    opacity: 0;
+    transform: scale(0.86);
+    pointer-events: none;
+    transition: opacity 0.22s, transform 0.34s var(--spring);
+  }
+  #gamble-banner.show {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  /* Ghost Record Vertical Ruler (Right edge, ultra sleek, unobtrusive) */
+  #ghost-rail {
+    position: fixed;
+    right: calc(var(--safe-right) + 10px);
+    top: 34%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    z-index: 10;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.35s var(--ease-out);
+  }
+  #ghost-rail.show {
+    opacity: 1;
+  }
+  .ghost-track-wrap {
+    position: relative;
+    width: 6px;
+    height: 158px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    overflow: visible;
+  }
+  #ghost-fill {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 0%;
+    border-radius: 99px;
+    background: linear-gradient(180deg, #98EEFF 0%, rgba(124, 226, 255, 0.38) 100%);
+    transition: height 0.22s var(--ease-out), background 0.3s;
+  }
+  #ghost-rail.passed #ghost-fill {
+    background: var(--gold-grad);
+  }
+  .ghost-target-tick {
+    position: absolute;
+    top: 16%;
+    right: -4px;
+    width: 14px;
+    height: 2px;
+    border-radius: 2px;
+    background: rgba(255, 232, 172, 0.92);
+    box-shadow: 0 0 8px rgba(255, 224, 148, 0.7);
+  }
+  #ghost-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--text-secondary);
+    padding: 4px 8px;
+    border-radius: 10px;
+    text-align: right;
+    line-height: 1.25;
+    max-width: 94px;
+  }
+  #ghost-rail.near #ghost-label {
+    color: #FFE7A8;
+    border-color: rgba(255, 224, 148, 0.45);
+  }
+  #ghost-rail.passed #ghost-label {
+    color: #FFE8AE;
+  }
+
+  /* Bottom Next-Hook & Whisper Cue */
+  #hud-bottom {
+    position: fixed;
+    bottom: calc(var(--safe-bottom) + 18px);
+    left: 16px;
+    right: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    z-index: 10;
+    pointer-events: none;
+  }
+
+  #whisper-cue {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: rgba(235, 242, 255, 0.72);
+    opacity: 1;
+    transition: opacity 0.45s var(--ease-out), transform 0.45s var(--ease-out);
+  }
+  #whisper-cue.hidden {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  .cue-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 12px var(--accent);
+    animation: cueSlide 1.9s ease-in-out infinite;
+  }
+  @keyframes cueSlide {
+    0%, 100% { transform: translateX(-5px) scale(0.9); opacity: 0.55; }
+    50% { transform: translateX(7px) scale(1.15); opacity: 1; }
+  }
+
+  #next-hook-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 14px 7px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    transition: transform 0.34s var(--spring), border-color 0.25s;
+  }
+  #next-hook-pill.rare {
+    border-color: rgba(154, 214, 255, 0.36);
+  }
+  #next-hook-pill.legendary {
+    border-color: rgba(244, 206, 126, 0.5);
+  }
+  #next-hook-pill.chain {
+    border-color: rgba(164, 242, 255, 0.52);
+  }
+  #next-hook-orb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    position: relative;
+    flex-shrink: 0;
+    box-shadow: inset 2px 2px 4px rgba(255,255,255,0.55), inset -2px -3px 5px rgba(0,0,0,0.45);
+  }
+  #next-hook-text strong {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  /* Overlay Modals (Greedy Gamble, Revive, Settlement Poster) */
+  .modal-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: calc(var(--safe-top) + 16px) 16px calc(var(--safe-bottom) + 18px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.28s var(--ease-out);
+  }
+  .modal-layer.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .modal-layer.center {
+    align-items: center;
+    background: rgba(7, 9, 15, 0.56);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .sheet-card {
+    width: 100%;
+    max-width: 400px;
+    border-radius: 28px;
+    padding: 20px 18px 18px;
+    transform: translateY(28px) scale(0.94);
+    transition: transform 0.42s var(--spring);
+  }
+  .modal-layer.open .sheet-card {
+    transform: translateY(0) scale(1);
+  }
+
+  .sheet-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #F6D893;
+  }
+  .sheet-title {
+    margin-top: 6px;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+  .sheet-desc {
+    margin-top: 6px;
+    font-size: 13px;
+    line-height: 1.48;
+    color: var(--text-secondary);
+  }
+
+  .choice-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .btn {
+    border: none;
+    outline: none;
+    cursor: pointer;
+    font-family: inherit;
+    border-radius: 18px;
+    min-height: 54px;
+    padding: 12px 14px;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    transition: transform 0.22s var(--spring), filter 0.2s, opacity 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn:active {
+    transform: scale(0.96);
+  }
+  .btn-main-text {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .btn-sub-text {
+    font-size: 11px;
+    font-weight: 500;
+    opacity: 0.78;
+  }
+
+  .btn-safe {
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: var(--text-primary);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  }
+  .btn-gold {
+    background: var(--gold-grad);
+    color: #1A140A;
+    box-shadow: 0 10px 26px rgba(212, 168, 78, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  }
+  .btn-primary {
+    width: 100%;
+    min-height: 56px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #F5FAFF 0%, #D9EEFF 52%, #BFE4FF 100%);
+    color: #0B111C;
+    box-shadow: 0 12px 32px rgba(140, 212, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+  .btn-secondary {
+    background: rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: var(--text-primary);
+    min-height: 48px;
+    border-radius: 16px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  }
+
+  /* Revive Ring Modal */
+  #revive-modal .sheet-card {
+    text-align: center;
+    padding: 24px 20px 20px;
+  }
+  .revive-ring-wrap {
+    position: relative;
+    width: 82px;
+    height: 82px;
+    margin: 0 auto 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .revive-ring-wrap svg {
+    position: absolute;
+    inset: 0;
+    transform: rotate(-90deg);
+  }
+  #revive-count {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: #FFFFFF;
+  }
+  .revive-skip {
+    margin-top: 10px;
+    background: none;
+    border: none;
+    color: var(--text-tertiary);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 8px 16px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  /* Settlement Poster Modal */
+  #poster-modal {
+    align-items: center;
+    background: radial-gradient(circle at 50% 18%, rgba(28, 38, 60, 0.84) 0%, rgba(9, 11, 18, 0.92) 72%);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+  #poster-shell {
+    width: 100%;
+    max-width: 392px;
+    margin: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  #poster-card {
+    position: relative;
+    border-radius: 30px;
+    padding: 20px 18px 18px;
+    overflow: hidden;
+    background: linear-gradient(165deg, rgba(32, 39, 58, 0.86) 0%, rgba(16, 20, 31, 0.92) 55%, rgba(12, 15, 24, 0.96) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.28),
+      0 26px 70px rgba(0, 0, 0, 0.62);
+  }
+  #poster-card::before {
+    content: "";
+    position: absolute;
+    top: -70px;
+    left: -50px;
+    width: 240px;
+    height: 240px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--poster-glow, rgba(124, 226, 255, 0.24)) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  #poster-card::after {
+    content: "";
+    position: absolute;
+    bottom: -80px;
+    right: -40px;
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(188, 146, 255, 0.16) 0%, transparent 72%);
+    pointer-events: none;
+  }
+
+  .poster-head {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .poster-brand {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--text-tertiary);
+    text-transform: uppercase;
+  }
+  .poster-badges {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .pill-badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 99px;
+    letter-spacing: 0.03em;
+  }
+  .pill-record {
+    background: var(--gold-grad);
+    color: #1D1508;
+  }
+  .pill-daily {
+    background: rgba(130, 224, 255, 0.2);
+    border: 1px solid rgba(130, 224, 255, 0.42);
+    color: #C7F4FF;
+  }
+  .pill-secret {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.24), rgba(190, 152, 255, 0.3), rgba(124, 232, 255, 0.28));
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    color: #FFFFFF;
+  }
+
+  .poster-score-block {
+    position: relative;
+    z-index: 1;
+    margin-top: 12px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  #poster-score {
+    font-size: 48px;
+    font-weight: 800;
+    letter-spacing: -0.045em;
+    line-height: 0.96;
+    background: linear-gradient(180deg, #FFFFFF 20%, rgba(214, 228, 250, 0.8) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .poster-rank-wrap {
+    text-align: right;
+  }
+  #poster-rank {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--text-primary);
+  }
+  #poster-record-delta {
+    margin-top: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #F6D893;
+  }
+
+  .poster-stats {
+    position: relative;
+    z-index: 1;
+    margin-top: 14px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .stat-box {
+    padding: 9px 10px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+  }
+  .stat-k {
+    font-size: 10px;
+    color: var(--text-tertiary);
+    font-weight: 600;
+  }
+  .stat-v {
+    margin-top: 3px;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+  }
+
+  /* Codex Matrix inside Poster */
+  .poster-section {
+    position: relative;
+    z-index: 1;
+    margin-top: 13px;
+  }
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+  }
+  .section-head strong {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+  #codex-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 7px;
+  }
+  .codex-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 7px 4px 6px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    position: relative;
+  }
+  .codex-cell.new-unlock {
+    border-color: rgba(247, 212, 134, 0.56);
+    background: rgba(247, 212, 134, 0.1);
+  }
+  .codex-cell.locked {
+    opacity: 0.42;
+  }
+  .codex-orb {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    position: relative;
+    box-shadow: inset 2px 2px 5px rgba(255,255,255,0.52), inset -2px -3px 6px rgba(0,0,0,0.55);
+  }
+  .codex-cell.locked .codex-orb {
+    background: radial-gradient(circle at 35% 30%, rgba(160, 170, 190, 0.28), rgba(45, 50, 65, 0.65)) !important;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.14);
+  }
+  .codex-name {
+    font-size: 9px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+    text-align: center;
+  }
+  .codex-new-dot {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #FFE19A;
+    box-shadow: 0 0 6px #FFE19A;
+  }
+
+  /* Achievements chips */
+  #poster-ach-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+    position: relative;
+    z-index: 1;
+  }
+  .ach-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #F7E8C1;
+    background: rgba(245, 206, 124, 0.14);
+    border: 1px solid rgba(245, 206, 124, 0.3);
+  }
+
+  /* Provocation Quote Box */
+  .poster-quote {
+    position: relative;
+    z-index: 1;
+    margin-top: 12px;
+    padding: 11px 13px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 12.5px;
+    line-height: 1.48;
+    color: rgba(242, 246, 255, 0.9);
+  }
+  .poster-foot-meta {
+    position: relative;
+    z-index: 1;
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--text-tertiary);
+  }
+
+  /* Poster Action Buttons */
+  #poster-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    transition: opacity 0.25s var(--ease-out), transform 0.25s var(--ease-out);
+  }
+  #poster-actions.clean-hidden {
+    opacity: 0;
+    transform: translateY(14px);
+    pointer-events: none;
+  }
+  .poster-sub-btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+
+  #screenshot-toast {
+    position: fixed;
+    bottom: calc(var(--safe-bottom) + 20px);
+    left: 50%;
+    transform: translateX(-50%) translateY(16px);
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 50;
+    transition: opacity 0.24s, transform 0.34s var(--spring);
+    white-space: nowrap;
+  }
+  #screenshot-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  @media (max-height: 700px) {
+    #poster-score { font-size: 40px; }
+    #poster-card { padding: 15px 14px 14px; }
+    .poster-stats { margin-top: 10px; }
+    .poster-section { margin-top: 10px; }
+    .poster-quote { margin-top: 9px; padding: 9px 11px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+  <div id="stage-wrap">
+    <canvas id="game-canvas"></canvas>
+    <div id="fever-aura"></div>
+    <div id="urgency-vignette"></div>
+
+    <!-- Top Persistent HUD -->
+    <header id="hud-top">
+      <div class="hud-score-pill glass" id="score-pill">
+        <div class="hud-score-top">
+          <span class="hud-label">SCORE</span>
+          <span id="hud-mult" class="tabular">1.0×</span>
+        </div>
+        <div class="hud-score-row">
+          <span id="hud-score" class="tabular">0</span>
+        </div>
+      </div>
+
+      <div class="hud-timer-pill glass" id="timer-pill">
+        <span id="hud-timer" class="tabular">30.0</span>
+        <span class="timer-unit">s</span>
+      </div>
+
+      <div class="hud-right">
+        <button id="sound-btn" class="icon-btn glass interactive-ui" aria-label="声音开关" title="声音开关">
+          <svg id="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+            <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Combo + Dynamic Island Notifications -->
+    <div id="hud-sub">
+      <div id="combo-cluster">
+        <div class="combo-line">
+          <span id="combo-num" class="tabular">×1</span>
+          <span id="combo-tag">COMBO</span>
+        </div>
+        <div class="combo-bar-track">
+          <div id="combo-bar-fill"></div>
+        </div>
+        <div id="combo-near-hint">差 1 连进入狂热</div>
+      </div>
+
+      <div id="gamble-banner" class="tabular">⚡ 狂冲 2× · 还需 3 连 · 6.0s</div>
+
+      <div id="island-toast" class="glass">
+        <span id="island-dot"></span>
+        <span id="island-text">解锁新款凝胶</span>
+      </div>
+    </div>
+
+    <!-- Ghost Record Line -->
+    <aside id="ghost-rail">
+      <div class="ghost-track-wrap">
+        <div id="ghost-fill"></div>
+        <div class="ghost-target-tick"></div>
+      </div>
+      <div id="ghost-label" class="glass tabular">差 0 分</div>
+    </aside>
+
+    <!-- Bottom Next Hook + Whisper Gesture Cue -->
+    <footer id="hud-bottom">
+      <div id="whisper-cue">
+        <span class="cue-dot"></span>
+        <span>任意位置按住向外拖拉</span>
+      </div>
+      <div id="next-hook-pill" class="glass">
+        <span id="next-hook-orb"></span>
+        <span id="next-hook-text">下一颗 · <strong>月光海盐</strong></span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Greedy Gamble Modal -->
+  <div id="gamble-modal" class="modal-layer interactive-ui" role="dialog" aria-modal="true">
+    <div class="sheet-card glass-deep">
+      <div class="sheet-eyebrow">✦ 能量临界 · 贪心抉择</div>
+      <div class="sheet-title" id="gamble-title">星云蓄能已满，要见好就收吗？</div>
+      <div class="sheet-desc" id="gamble-desc">现在落袋稳拿奖励分，或者开启 6 秒双倍狂冲——稳住 3 次拉爆翻倍兑现，失误断连则押注清零。</div>
+      <div class="choice-row">
+        <button id="btn-gamble-safe" class="btn btn-safe interactive-ui">
+          <span class="btn-main-text tabular" id="gamble-safe-val">稳拿 +600</span>
+          <span class="btn-sub-text">落袋为安 · 保连击</span>
+        </button>
+        <button id="btn-gamble-risk" class="btn btn-gold interactive-ui">
+          <span class="btn-main-text">搏 2× 狂冲</span>
+          <span class="btn-sub-text tabular" id="gamble-risk-val">6秒3连奖 +1200</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Last-Second Revive Modal -->
+  <div id="revive-modal" class="modal-layer center interactive-ui" role="dialog" aria-modal="true">
+    <div class="sheet-card glass-deep">
+      <div class="revive-ring-wrap">
+        <svg viewBox="0 0 82 82">
+          <circle cx="41" cy="41" r="36" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="4.5"></circle>
+          <circle id="revive-arc" cx="41" cy="41" r="36" fill="none" stroke="#8CE8FF" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="226.19" stroke-dashoffset="0"></circle>
+        </svg>
+        <span id="revive-count" class="tabular">3</span>
+      </div>
+      <div class="sheet-eyebrow" style="justify-content:center">✦ 终场续命时刻</div>
+      <div class="sheet-title" id="revive-title">手感正热，再续 3 秒冲一波！</div>
+      <div class="sheet-desc" id="revive-desc">保留当前连击与手感，立刻加时 3.0 秒。</div>
+      <div style="margin-top:16px">
+        <button id="btn-revive-go" class="btn btn-primary interactive-ui">
+          <span class="btn-main-text">+3 秒极限冲刺</span>
+          <span class="btn-sub-text">保留连击 · 立即续命</span>
+        </button>
+      </div>
+      <button id="btn-revive-skip" class="revive-skip interactive-ui">直接查看结算海报</button>
+    </div>
+  </div>
+
+  <!-- Settlement Share Poster Modal -->
+  <div id="poster-modal" class="modal-layer interactive-ui" role="dialog" aria-modal="true">
+    <div id="poster-shell">
+      <section id="poster-card">
+        <div class="poster-head">
+          <span class="poster-brand">NEBULA GEL · 星云捏捏</span>
+          <div class="poster-badges" id="poster-badges"></div>
+        </div>
+
+        <div class="poster-score-block">
+          <div>
+            <div class="hud-label" style="margin-bottom:4px">30s 总得分</div>
+            <div id="poster-score" class="tabular">0</div>
+          </div>
+          <div class="poster-rank-wrap">
+            <div id="poster-rank">温柔抚摸师</div>
+            <div id="poster-record-delta" class="tabular">历史最高 0</div>
+          </div>
+        </div>
+
+        <div class="poster-stats">
+          <div class="stat-box">
+            <div class="stat-k">最高连击</div>
+            <div class="stat-v tabular" id="poster-max-combo">×0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-k">压力释放</div>
+            <div class="stat-v tabular" id="poster-release">0%</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-k">拉爆次数</div>
+            <div class="stat-v tabular" id="poster-snaps">0</div>
+          </div>
+        </div>
+
+        <div class="poster-section">
+          <div class="section-head">
+            <span>星云图鉴 · <strong id="codex-progress" class="tabular">0/9</strong></span>
+            <span id="codex-near-miss">差《月光海盐》集齐</span>
+          </div>
+          <div id="codex-grid"></div>
+        </div>
+
+        <div id="poster-ach-row"></div>
+
+        <div class="poster-quote" id="poster-quote"></div>
+
+        <div class="poster-foot-meta">
+          <span id="poster-daily-note">今日限定 · 错过不再有</span>
+          <span id="poster-date" class="tabular"></span>
+        </div>
+      </section>
+
+      <div id="poster-actions">
+        <button id="btn-play-again" class="btn btn-primary interactive-ui">
+          <span class="btn-main-text">再来一局</span>
+          <span class="btn-sub-text">零等待 · 立刻开拉</span>
+        </button>
+        <div class="poster-sub-btns">
+          <button id="btn-copy-share" class="btn btn-secondary interactive-ui">
+            <span class="btn-main-text" id="copy-btn-label" style="font-size:14px">复制挑衅文案</span>
+            <span class="btn-sub-text">带挑战分直玩链接</span>
+          </button>
+          <button id="btn-clean-shot" class="btn btn-secondary interactive-ui">
+            <span class="btn-main-text" style="font-size:14px">纯净截图海报</span>
+            <span class="btn-sub-text">隐藏按钮 4 秒截屏</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="screenshot-toast" class="glass-deep">已隐藏按钮，直接手机截屏发给好友</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ============================================================
+     1. HARDCODED GAME CONFIGURATION (Transparent & Verifiable)
+     ============================================================ */
+  const CONFIG = {
+    ROUND_SECONDS: 30.0,
+    URGENT_SECONDS: 5.0,
+    REVIVE_ADD_SECONDS: 3.0,
+    REVIVE_COUNTDOWN: 3.0,
+
+    // Combo & Fever
+    COMBO_TIMEOUT_SEC: 1.0,        // Idle > 1.0s breaks combo
+    MISS_RELEASE_RATIO: 0.32,      // Releasing between 32% and 99% counts as a slip/miss
+    NEAR_MISS_RATIO: 0.72,         // >= 72% glow & near-miss cue
+    FEVER_COMBO: 6,                // >= 6 combo enters Fever (2x)
+    FEVER_MULT: 2.0,
+    COMBO_STEP_MULT: 0.12,         // +12% per combo up to cap
+    COMBO_MULT_CAP: 3.4,
+
+    // Tier Probabilities (sum = 1.000)
+    PROB_COMMON: 0.780,            // 78.0%
+    PROB_RARE: 0.170,              // 17.0%
+    PROB_LEGENDARY: 0.042,         //  4.2%
+    PROB_SECRET: 0.008,            //  0.8% (Hidden Mythic Egg)
+    PROB_COMMON_CRIT: 0.120,       // 12.0% on Common -> 2x Crit
+
+    // Soft & Hard Pity
+    SOFT_PITY_START: 3,            // Starting from 4th dry snap (dryRare >= 3)
+    SOFT_PITY_RARE_INC: 0.06,      // +6% Rare per dry snap
+    SOFT_PITY_LEG_INC: 0.015,      // +1.5% Legendary per dry snap
+    HARD_PITY_RARE: 8,             // Guaranteed >= Rare on 8th snap without Rare+
+    HARD_PITY_LEGENDARY: 18,       // Guaranteed Legendary on 18th snap without Leg+
+    FIRST_GAME_GUARANTEE_SNAP: 4,  // Guaranteed Legendary on 4th snap of very first game
+
+    // Base Points
+    PTS_COMMON: 100,
+    PTS_RARE: 260,
+    PTS_LEGENDARY: 680,
+    PTS_SECRET: 1280,
+    PTS_CHAIN_BUBBLE: 120,
+
+    // Chain Reaction
+    CHAIN_PROB: 0.14,              // 14% chance for next orb to be Resonance Chain Core
+    CHAIN_COOLDOWN_SEC: 6.5,       // Cooldown to prevent farming
+    CHAIN_COUNT: 3,
+
+    // Greedy Gamble
+    GAMBLE_MIN_ELAPSED: 13.0,
+    GAMBLE_MAX_ELAPSED: 16.0,
+    GAMBLE_DURATION: 6.0,
+    GAMBLE_TARGET_SNAPS: 3,
+    GAMBLE_MULT: 2.0,
+
+    // Difficulty Ramp & DDA
+    PHASE1_END: 10.0,              // 0-10s: Establish feel (0.92x stretch dist)
+    PHASE2_END: 20.0,              // 10-20s: Accelerate (1.08x stretch dist)
+    // 20-30s: Sprint (1.00x stretch dist, higher energy)
+    DDA_MIN: -0.18,
+    DDA_MAX: 0.18,
+
+    // Performance caps
+    MAX_PARTICLES: 85,
+    SOFTBODY_NODES: 36,
+    INTERNAL_SPECKS: 26,
+    BG_BOKEH: 18
+  };
+
+  /* ============================================================
+     2. CURATED APPLE-GRADE OPTICAL GEL MATERIALS & DAILY LIMITED
+     ============================================================ */
+  const CORE_MATERIALS = [
+    {
+      id: 'moon_salt', name: '月光海盐', tier: 'common',
+      stops: ['#EAF6FF', '#9DCBE6', '#466A8E', '#1E304B'],
+      caustic: 'rgba(154, 224, 255, 0.42)',
+      rim: 'rgba(226, 246, 255, 0.88)',
+      glow: 'rgba(130, 212, 255, 0.34)',
+      bgTint: 'rgba(92, 160, 218, 0.12)',
+      swatch: 'radial-gradient(circle at 32% 28%, #F4FAFF, #8EC5E5 50%, #2C486A)'
+    },
+    {
+      id: 'white_peach', name: '白桃晶冻', tier: 'common',
+      stops: ['#FFF4F3', '#F2C0C4', '#B56E7C', '#4D2835'],
+      caustic: 'rgba(255, 188, 198, 0.40)',
+      rim: 'rgba(255, 238, 242, 0.88)',
+      glow: 'rgba(246, 172, 188, 0.32)',
+      bgTint: 'rgba(218, 126, 146, 0.11)',
+      swatch: 'radial-gradient(circle at 32% 28%, #FFF7F8, #F0B6BE 50%, #6A3746)'
+    },
+    {
+      id: 'celadon_glass', name: '青瓷琉璃', tier: 'common',
+      stops: ['#EEFBF6', '#9CD9C5', '#498477', '#1C3A36'],
+      caustic: 'rgba(148, 236, 208, 0.38)',
+      rim: 'rgba(228, 252, 244, 0.86)',
+      glow: 'rgba(124, 224, 194, 0.30)',
+      bgTint: 'rgba(84, 178, 154, 0.11)',
+      swatch: 'radial-gradient(circle at 32% 28%, #F2FCF8, #94D4C0 50%, #2A534B)'
+    },
+    {
+      id: 'dusk_amethyst', name: '暮紫雾珀', tier: 'common',
+      stops: ['#F4EEFF', '#C2A8EA', '#6D549E', '#2A1E46'],
+      caustic: 'rgba(202, 172, 255, 0.40)',
+      rim: 'rgba(240, 230, 255, 0.86)',
+      glow: 'rgba(176, 144, 244, 0.33)',
+      bgTint: 'rgba(140, 108, 214, 0.12)',
+      swatch: 'radial-gradient(circle at 32% 28%, #F6F1FF, #B89BE6 50%, #3E2B68)'
+    },
+    {
+      id: 'glacier_amber', name: '冰川琥珀', tier: 'rare',
+      stops: ['#FFF7E4', '#E8BD7C', '#9E6B33', '#3F2710'],
+      caustic: 'rgba(255, 208, 134, 0.45)',
+      rim: 'rgba(255, 244, 218, 0.90)',
+      glow: 'rgba(242, 186, 102, 0.36)',
+      bgTint: 'rgba(212, 152, 72, 0.12)',
+      swatch: 'radial-gradient(circle at 32% 28%, #FFF8EA, #E5B46C 50%, #5B3B18)'
+    },
+    {
+      id: 'liquid_aurora', name: '液态极光', tier: 'rare',
+      stops: ['#EAFFFD', '#7CE2DE', '#6C69C4', '#21224C'],
+      caustic: 'rgba(128, 244, 236, 0.46)',
+      rim: 'rgba(222, 255, 252, 0.92)',
+      glow: 'rgba(124, 224, 240, 0.38)',
+      bgTint: 'rgba(92, 186, 214, 0.13)',
+      swatch: 'radial-gradient(circle at 32% 28%, #EDFFFE, #76DCE0 46%, #4F4DA6)'
+    },
+    {
+      id: 'obsidian_ruby', name: '曜石绯璃', tier: 'rare',
+      stops: ['#FFEBF0', '#DF7A96', '#832944', '#2C0D18'],
+      caustic: 'rgba(255, 132, 168, 0.44)',
+      rim: 'rgba(255, 226, 236, 0.90)',
+      glow: 'rgba(228, 102, 138, 0.35)',
+      bgTint: 'rgba(186, 72, 108, 0.12)',
+      swatch: 'radial-gradient(circle at 32% 28%, #FFF0F4, #D66D8A 48%, #4A1526)'
+    },
+    {
+      id: 'titanium_gold', name: '鎏金星砂', tier: 'legendary',
+      stops: ['#FFFDF2', '#E8C57B', '#986B26', '#2B1D08'],
+      caustic: 'rgba(255, 224, 148, 0.62)',
+      rim: 'rgba(255, 250, 232, 0.98)',
+      glow: 'rgba(238, 194, 104, 0.46)',
+      bgTint: 'rgba(218, 172, 82, 0.14)',
+      swatch: 'radial-gradient(circle at 30% 26%, #FFFDF3, #E6C174 44%, #6D4B16)'
+    }
+  ];
+
+  const DAILY_POOL = [
+    { name: '霜雪流光', stops: ['#F4FAFF', '#C4DCF4', '#7294BE', '#24344C'], caustic: 'rgba(196, 226, 255, 0.48)', rim: 'rgba(246, 252, 255, 0.94)', glow: 'rgba(176, 214, 255, 0.42)', bgTint: 'rgba(136, 178, 226, 0.14)', swatch: 'radial-gradient(circle at 30% 26%, #FAFDFF, #B8D6F4 48%, #3A557A)' },
+    { name: '星汐玫瑰', stops: ['#FFF2F6', '#EBB5C8', '#985A79', '#341C2B'], caustic: 'rgba(248, 186, 212, 0.46)', rim: 'rgba(255, 238, 246, 0.92)', glow: 'rgba(236, 168, 196, 0.40)', bgTint: 'rgba(202, 128, 162, 0.13)', swatch: 'radial-gradient(circle at 30% 26%, #FFF6F9, #E4ACC2 48%, #542F44)' },
+    { name: '晨雾冷翠', stops: ['#F0FFF9', '#A8E4D0', '#4A8E80', '#193834'], caustic: 'rgba(162, 244, 218, 0.46)', rim: 'rgba(232, 255, 248, 0.92)', glow: 'rgba(136, 232, 204, 0.40)', bgTint: 'rgba(92, 186, 164, 0.13)', swatch: 'radial-gradient(circle at 30% 26%, #F4FFFB, #9CDCC8 48%, #28564E)' },
+    { name: '冬至霜星', stops: ['#F6F9FF', '#B6D2F6', '#6978BA', '#202648'], caustic: 'rgba(182, 214, 255, 0.50)', rim: 'rgba(244, 248, 255, 0.95)', glow: 'rgba(164, 198, 255, 0.44)', bgTint: 'rgba(126, 152, 224, 0.15)', swatch: 'radial-gradient(circle at 30% 26%, #F9FBFF, #AECBF2 46%, #39437C)' },
+    { name: '琥珀晚潮', stops: ['#FFF5E6', '#F0BE8A', '#A86248', '#3B1E1A'], caustic: 'rgba(255, 196, 146, 0.48)', rim: 'rgba(255, 242, 228, 0.94)', glow: 'rgba(244, 178, 124, 0.42)', bgTint: 'rgba(212, 134, 96, 0.13)', swatch: 'radial-gradient(circle at 30% 26%, #FFF8EE, #EAB680 48%, #633428)' },
+    { name: '银杏流云', stops: ['#FFFAE8', '#ECD48A', '#9E853E', '#372E14'], caustic: 'rgba(252, 230, 152, 0.48)', rim: 'rgba(255, 250, 228, 0.94)', glow: 'rgba(238, 212, 128, 0.42)', bgTint: 'rgba(198, 176, 94, 0.13)', swatch: 'radial-gradient(circle at 30% 26%, #FFFDF0, #E6CC80 48%, #5C4D20)' }
+  ];
+
+  const SECRET_MATERIAL = {
+    id: 'zero_prism', name: '零点棱镜', tier: 'secret', isSecret: true,
+    stops: ['#FFFFFF', '#D8F6FF', '#C7B8FF', '#1A1E34'],
+    caustic: 'rgba(232, 246, 255, 0.65)',
+    rim: 'rgba(255, 255, 255, 0.98)',
+    glow: 'rgba(218, 238, 255, 0.58)',
+    bgTint: 'rgba(176, 196, 255, 0.18)',
+    swatch: 'conic-gradient(from 40deg, #FFF, #9EEBFF, #D4B4FF, #FFE5B2, #FFF)'
+  };
+
+  function getTodayKey() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function getDailyMaterial() {
+    const key = getTodayKey();
+    let hash = 0;
+    for (let i = 0; i < key.length; i++) hash = ((hash << 5) - hash) + key.charCodeAt(i);
+    const idx = Math.abs(hash) % DAILY_POOL.length;
+    const base = DAILY_POOL[idx];
+    return {
+      ...base,
+      id: `daily_${key}`,
+      tier: 'rare',
+      isDaily: true,
+      dateKey: key
+    };
+  }
+
+  const DAILY_MATERIAL = getDailyMaterial();
+  const VISIBLE_CODEX = [...CORE_MATERIALS, DAILY_MATERIAL];
+
+  /* ============================================================
+     3. ACHIEVEMENTS & RANK TIERS
+     ============================================================ */
+  const ACHIEVEMENTS = [
+    { id: 'first_snap', name: '初次绽裂', desc: '完成首次星云拉爆' },
+    { id: 'combo_8', name: '顺滑心流', desc: '单局达成 8 连击' },
+    { id: 'fever_enter', name: '星云狂热', desc: '触发狂热双倍状态' },
+    { id: 'legendary_hit', name: '捕获鎏金', desc: '拉出传说级星云' },
+    { id: 'chain_boom', name: '引力连锁', desc: '引爆一次星核连锁反应' },
+    { id: 'gamble_win', name: '胆识过人', desc: '贪心狂冲成功兑现红利' },
+    { id: 'new_record', name: '自我超越', desc: '刷新历史最高纪录' },
+    { id: 'collector_5', name: '材质鉴赏家', desc: '收集满 5 款星云材质' }
+  ];
+
+  const RANKS = [
+    { min: 0,    title: '温柔抚摸师' },
+    { min: 1400, title: '佛系捏捏党' },
+    { min: 3200, title: '手感觉醒者' },
+    { min: 5600, title: '引力织梦师' },
+    { min: 8800, title: '星云掌控者' },
+    { min: 13000, title: '流体美学宗师' }
+  ];
+
+  function getRankTitle(score) {
+    let chosen = RANKS[0].title;
+    for (const r of RANKS) {
+      if (score >= r.min) chosen = r.title;
+    }
+    return chosen;
+  }
+
+  /* ============================================================
+     4. PERSISTENT STORAGE & URL CHALLENGE PARSING
+     ============================================================ */
+  const STORAGE_KEY = 'nebula_gel_save_v1';
+
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          bestScore: Number(parsed.bestScore) || 0,
+          gamesPlayed: Number(parsed.gamesPlayed) || 0,
+          unlocked: Array.isArray(parsed.unlocked) ? parsed.unlocked : [],
+          achievements: Array.isArray(parsed.achievements) ? parsed.achievements : [],
+          muted: Boolean(parsed.muted)
+        };
+      }
+    } catch (_) {}
+    return { bestScore: 0, gamesPlayed: 0, unlocked: [], achievements: [], muted: false };
+  }
+
+  const SAVE = loadSave();
+
+  function persistSave() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(SAVE));
+    } catch (_) {}
+  }
+
+  const URL_PARAMS = new URLSearchParams(window.location.search);
+  const FRIEND_BEAT = Math.max(0, parseInt(URL_PARAMS.get('beat') || '0', 10) || 0);
+
+  /* ============================================================
+     5. PROCEDURAL WEBAUDIO SYNTHESIZER (Spatial Reverb + Material Foley)
+     ============================================================ */
+  const PENTATONIC = [
+    523.25, 587.33, 659.25, 783.99, 880.00,
+    1046.50, 1174.66, 1318.51, 1567.98, 1760.00,
+    2093.00, 2349.32
+  ];
+
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.master = null;
+      this.dry = null;
+      this.wet = null;
+      this.reverb = null;
+      this.noiseBuf = null;
+      this.stretchOsc = null;
+      this.stretchGain = null;
+      this.stretchFilter = null;
+      this.muted = SAVE.muted;
+      this.unlocked = false;
+      this.lastPitchIndex = 0;
+    }
+
+    unlock() {
+      if (this.unlocked && this.ctx) {
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      try {
+        this.ctx = new AC();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = this.muted ? 0 : 0.78;
+        this.master.connect(this.ctx.destination);
+
+        this.dry = this.ctx.createGain();
+        this.dry.gain.value = 0.84;
+        this.dry.connect(this.master);
+
+        this.wet = this.ctx.createGain();
+        this.wet.gain.value = 0.26;
+
+        // Procedural glassy room impulse response (0.42s)
+        const sr = this.ctx.sampleRate;
+        const len = Math.floor(sr * 0.42);
+        const ir = this.ctx.createBuffer(2, len, sr);
+        for (let ch = 0; ch < 2; ch++) {
+          const data = ir.getChannelData(ch);
+          for (let i = 0; i < len; i++) {
+            const decay = Math.pow(1 - i / len, 2.8);
+            data[i] = (Math.random() * 2 - 1) * decay * 0.45;
+          }
+        }
+        this.reverb = this.ctx.createConvolver();
+        this.reverb.buffer = ir;
+        this.reverb.connect(this.wet);
+        this.wet.connect(this.master);
+
+        // Shared soft noise buffer for wet gel transients
+        const nLen = Math.floor(sr * 0.25);
+        this.noiseBuf = this.ctx.createBuffer(1, nLen, sr);
+        const nd = this.noiseBuf.getChannelData(0);
+        let b0 = 0, b1 = 0;
+        for (let i = 0; i < nLen; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.94 * b0 + white * 0.06;
+          b1 = 0.72 * b1 + white * 0.28;
+          nd[i] = (b0 + b1) * 0.85;
+        }
+
+        // Continuous subtle stretch resonance voice
+        this.stretchOsc = this.ctx.createOscillator();
+        this.stretchOsc.type = 'sine';
+        this.stretchOsc.frequency.value = 180;
+        this.stretchFilter = this.ctx.createBiquadFilter();
+        this.stretchFilter.type = 'lowpass';
+        this.stretchFilter.frequency.value = 600;
+        this.stretchGain = this.ctx.createGain();
+        this.stretchGain.gain.value = 0.0001;
+        this.stretchOsc.connect(this.stretchFilter);
+        this.stretchFilter.connect(this.stretchGain);
+        this.stretchGain.connect(this.dry);
+        this.stretchOsc.start();
+
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        this.unlocked = true;
+      } catch (_) {}
+    }
+
+    setMuted(flag) {
+      this.muted = Boolean(flag);
+      SAVE.muted = this.muted;
+      persistSave();
+      if (this.master && this.ctx) {
+        const now = this.ctx.currentTime;
+        this.master.gain.cancelScheduledValues(now);
+        this.master.gain.setTargetAtTime(this.muted ? 0 : 0.78, now, 0.02);
+      }
+    }
+
+    route(node, useReverb = true) {
+      node.connect(this.dry);
+      if (useReverb && this.reverb) node.connect(this.reverb);
+    }
+
+    // Soft wet-gel contact sound on pointerdown
+    playGrab() {
+      if (!this.ctx || this.muted) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(165, now);
+      osc.frequency.exponentialRampToValueAtTime(248, now + 0.055);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.11, now + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + 0.075);
+      osc.connect(g);
+      this.route(g, true);
+      osc.start(now);
+      osc.stop(now + 0.08);
+    }
+
+    // Continuous smooth pitch hum as user stretches gel
+    updateStretch(progress, active) {
+      if (!this.ctx || !this.stretchGain) return;
+      const now = this.ctx.currentTime;
+      if (!active || this.muted || progress < 0.04) {
+        this.stretchGain.gain.setTargetAtTime(0.0001, now, 0.04);
+        return;
+      }
+      const p = Math.min(1, Math.max(0, progress));
+      const baseF = 160 + p * 340 + this.lastPitchIndex * 16;
+      this.stretchOsc.frequency.setTargetAtTime(baseF, now, 0.025);
+      this.stretchFilter.frequency.setTargetAtTime(420 + p * 1100, now, 0.03);
+      this.stretchGain.gain.setTargetAtTime(0.02 + p * 0.045, now, 0.03);
+    }
+
+    // Primary wet-gel snap + crystal harmonic chime scaled by combo & tier
+    playSnap(tier, combo, isCrit, isFever) {
+      if (!this.ctx || this.muted) return;
+      const now = this.ctx.currentTime;
+      const step = Math.min(PENTATONIC.length - 1, Math.max(0, combo - 1));
+      this.lastPitchIndex = step;
+      const freq = PENTATONIC[step];
+
+      // Layer 1: Wet hydrogel elastic pop (fast upward sine bloop)
+      const pop = this.ctx.createOscillator();
+      const popG = this.ctx.createGain();
+      pop.type = 'sine';
+      pop.frequency.setValueAtTime(220 + step * 18, now);
+      pop.frequency.exponentialRampToValueAtTime(freq * 1.12, now + 0.068);
+      popG.gain.setValueAtTime(0.001, now);
+      popG.gain.linearRampToValueAtTime(0.22, now + 0.008);
+      popG.gain.exponentialRampToValueAtTime(0.0008, now + 0.095);
+      pop.connect(popG);
+      this.route(popG, true);
+      pop.start(now);
+      pop.stop(now + 0.11);
+
+      // Layer 2: Crisp translucent droplet splash transient (bandpass noise)
+      if (this.noiseBuf) {
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuf;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(2400 + step * 140, now);
+        bp.Q.value = 3.2;
+        const ng = this.ctx.createGain();
+        ng.gain.setValueAtTime(0.001, now);
+        ng.gain.linearRampToValueAtTime(0.14, now + 0.005);
+        ng.gain.exponentialRampToValueAtTime(0.0008, now + 0.048);
+        src.connect(bp);
+        bp.connect(ng);
+        this.route(ng, true);
+        src.start(now);
+        src.stop(now + 0.055);
+      }
+
+      // Layer 3: Musical crystalline overtone tailored to tier
+      const playTone = (f, delay, dur, vol, type = 'sine') => {
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(f, now + delay);
+        g.gain.setValueAtTime(0.0008, now + delay);
+        g.gain.linearRampToValueAtTime(vol, now + delay + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0006, now + delay + dur);
+        o.connect(g);
+        this.route(g, true);
+        o.start(now + delay);
+        o.stop(now + delay + dur + 0.02);
+      };
+
+      playTone(freq, 0.004, 0.24, 0.16, 'sine');
+      if (isFever) {
+        playTone(freq * 1.5, 0.028, 0.18, 0.085, 'triangle');
+      }
+      if (isCrit) {
+        playTone(freq * 2.0, 0.015, 0.26, 0.13, 'sine');
+        playTone(freq * 2.5, 0.05, 0.22, 0.09, 'sine');
+      }
+      if (tier === 'rare') {
+        playTone(freq * 1.25, 0.032, 0.32, 0.13, 'sine');
+        playTone(freq * 1.5, 0.068, 0.36, 0.12, 'sine');
+      } else if (tier === 'legendary') {
+        // Warm sub bloom + shimmering Maj9 titanium-gold arpeggio
+        playTone(98, 0, 0.34, 0.20, 'sine');
+        const chord = [1, 1.25, 1.5, 1.875, 2.25];
+        chord.forEach((ratio, idx) => {
+          playTone(freq * ratio, idx * 0.042, 0.48, 0.125 - idx * 0.014, 'sine');
+        });
+      } else if (tier === 'secret') {
+        // Prismatic Lydian crystalline cascade
+        playTone(82.4, 0, 0.42, 0.22, 'sine');
+        const prism = [1, 1.125, 1.25, 1.414, 1.5, 2.0, 2.5];
+        prism.forEach((ratio, idx) => {
+          playTone(587.33 * ratio, idx * 0.038, 0.56, 0.12, 'sine');
+        });
+      }
+    }
+
+    // Soft elastic recoil when released early / combo drops to origin
+    playRecoil(resetCombo = false) {
+      if (!this.ctx || this.muted) return;
+      if (resetCombo) this.lastPitchIndex = 0;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(255, now);
+      osc.frequency.exponentialRampToValueAtTime(118, now + 0.14);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.11, now + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + 0.16);
+      osc.connect(g);
+      this.route(g, false);
+      osc.start(now);
+      osc.stop(now + 0.17);
+    }
+
+    // Chain satellite pop (escalating crystal chime)
+    playChainPop(index) {
+      if (!this.ctx || this.muted) return;
+      const now = this.ctx.currentTime;
+      const f = PENTATONIC[Math.min(PENTATONIC.length - 1, this.lastPitchIndex + index + 1)];
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f * 0.72, now);
+      osc.frequency.exponentialRampToValueAtTime(f * 1.05, now + 0.055);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.18, now + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + 0.22);
+      osc.connect(g);
+      this.route(g, true);
+      osc.start(now);
+      osc.stop(now + 0.24);
+    }
+
+    // Realistic soft double-thump heartbeat for last 5 seconds
+    playHeartbeat() {
+      if (!this.ctx || this.muted) return;
+      const now = this.ctx.currentTime;
+      const beat = (delay, startF, endF, vol) => {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(startF, now + delay);
+        osc.frequency.exponentialRampToValueAtTime(endF, now + delay + 0.09);
+        g.gain.setValueAtTime(0.001, now + delay);
+        g.gain.linearRampToValueAtTime(vol, now + delay + 0.018);
+        g.gain.exponentialRampToValueAtTime(0.0008, now + delay + 0.13);
+        osc.connect(g);
+        g.connect(this.dry);
+        osc.start(now + delay);
+        osc.stop(now + delay + 0.15);
+      };
+      beat(0, 68, 42, 0.24);
+      beat(0.145, 58, 36, 0.16);
+    }
+
+    playUiTap() {
+      if (!this.ctx || this.muted) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(760, now);
+      osc.frequency.exponentialRampToValueAtTime(520, now + 0.022);
+      g.gain.setValueAtTime(0.08, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.028);
+      osc.connect(g);
+      g.connect(this.dry);
+      osc.start(now);
+      osc.stop(now + 0.032);
+    }
+
+    playMilestone() {
+      if (!this.ctx || this.muted) return;
+      const now = this.ctx.currentTime;
+      [880, 1174.66, 1567.98].forEach((f, i) => {
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'sine';
+        o.frequency.value = f;
+        g.gain.setValueAtTime(0.001, now + i * 0.045);
+        g.gain.linearRampToValueAtTime(0.11, now + i * 0.045 + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0008, now + i * 0.045 + 0.34);
+        o.connect(g);
+        this.route(g, true);
+        o.start(now + i * 0.045);
+        o.stop(now + i * 0.045 + 0.36);
+      });
+    }
+  }
+
+  const AUDIO = new SoundEngine();
+
+  /* ============================================================
+     6. GRADED TAPTIC-STYLE HAPTICS
+     ============================================================ */
+  function haptic(level) {
+    if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
+    try {
+      switch (level) {
+        case 'light': navigator.vibrate(8); break;
+        case 'snap': navigator.vibrate(14); break;
+        case 'combo': navigator.vibrate([10, 22, 14]); break;
+        case 'rare': navigator.vibrate([16, 26, 22]); break;
+        case 'legendary': navigator.vibrate([24, 34, 46, 28, 60]); break;
+        default: break;
+      }
+    } catch (_) {}
+  }
+
+  /* ============================================================
+     7. CANVAS & VISUAL LAYER SETUP
+     ============================================================ */
+  const canvas = document.getElementById('game-canvas');
+  const ctx = canvas.getContext('2d', { alpha: false });
+
+  // Pre-baked subtle procedural film grain tile (zero per-frame noise cost)
+  const grainCanvas = document.createElement('canvas');
+  grainCanvas.width = 128;
+  grainCanvas.height = 128;
+  const gctx = grainCanvas.getContext('2d');
+  const gImg = gctx.createImageData(128, 128);
+  for (let i = 0; i < gImg.data.length; i += 4) {
+    const v = 128 + (Math.random() - 0.5) * 44;
+    gImg.data[i] = v;
+    gImg.data[i + 1] = v;
+    gImg.data[i + 2] = v;
+    gImg.data[i + 3] = 11;
+  }
+  gctx.putImageData(gImg, 0, 0);
+  let grainPattern = null;
+
+  let W = 390, H = 844, DPR = 1;
+  let ORB_CX = 195, ORB_CY = 435, ORB_R = 112;
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    grainPattern = ctx.createPattern(grainCanvas, 'repeat');
+
+    ORB_CX = W * 0.5;
+    ORB_CY = H * 0.52;
+    // Core orb takes > 55% of shorter viewport span (dominant visual anchor)
+    ORB_R = Math.min(W * 0.30, H * 0.195, 148);
+  }
+  window.addEventListener('resize', resize, { passive: true });
+  resize();
+
+  /* ============================================================
+     8. GAME STATE & SOFTBODY PHYSICS
+     ============================================================ */
+  const N = CONFIG.SOFTBODY_NODES;
+  const softR = new Float32Array(N);     // radial offset per vertex
+  const softV = new Float32Array(N);     // radial velocity per vertex
+
+  const internalSpecks = Array.from({ length: CONFIG.INTERNAL_SPECKS }, (_, i) => ({
+    angle: (i / CONFIG.INTERNAL_SPECKS) * Math.PI * 2 + Math.random() * 0.4,
+    dist: 0.16 + Math.random() * 0.68,
+    size: 1.2 + Math.random() * 3.0,
+    speed: (Math.random() - 0.5) * 0.45,
+    alpha: 0.25 + Math.random() * 0.55,
+    isBubble: i % 4 === 0
+  }));
+
+  const bgBokeh = Array.from({ length: CONFIG.BG_BOKEH }, () => ({
+    x: Math.random() * W,
+    y: Math.random() * H,
+    r: 18 + Math.random() * 48,
+    vx: (Math.random() - 0.5) * 9,
+    vy: -4 - Math.random() * 8,
+    alpha: 0.03 + Math.random() * 0.055
+  }));
+
+  const particles = [];
+  const rings = [];
+  const floatTexts = [];
+
+  const STATE = {
+    phase: 'ready',          // 'ready' | 'playing' | 'gamble' | 'revive' | 'ended'
+    timeLeft: CONFIG.ROUND_SECONDS,
+    elapsed: 0,
+    score: 0,
+    displayScore: 0,
+    combo: 0,
+    maxCombo: 0,
+    comboTimer: 0,
+    fever: false,
+    snaps: 0,
+    legendaryHits: 0,
+    rareHits: 0,
+    critHits: 0,
+    chainHits: 0,
+    secretHit: false,
+    dailyHit: false,
+
+    // Pity counters
+    dryRare: 0,
+    dryLeg: 0,
+    firstGameGuaranteedUsed: SAVE.gamesPlayed > 0,
+
+    // Chain cooldown & active satellites
+    chainCooldown: 0,
+    satellites: [],
+
+    // Difficulty & DDA
+    ddaOffset: 0,
+    consecutiveMisses: 0,
+    consecutiveHits: 0,
+
+    // Greedy Gamble
+    gambleTriggered: false,
+    gambleActive: false,
+    gambleTimer: 0,
+    gambleSnapsNeeded: 0,
+    gambleStake: 0,
+    gambleWon: false,
+    gambleModalTimer: null,
+
+    // Revive
+    reviveUsed: false,
+    reviveCountdown: CONFIG.REVIVE_COUNTDOWN,
+
+    // Current & Next Materials
+    currentMat: CORE_MATERIALS[0],
+    currentIsChain: false,
+    nextMat: CORE_MATERIALS[1],
+    nextTierHint: 'common',
+    nextIsChain: false,
+
+    // Round unlocks & achievements
+    roundNewMaterials: new Set(),
+    roundCollectedMaterials: new Set(),
+    roundNewAchievements: [],
+    recordBroken: false,
+    ghostTarget: 0,
+    ghostPassed: false,
+
+    // Pointer / Continuous Drag
+    dragging: false,
+    pointerId: null,
+    anchorX: 0,
+    anchorY: 0,
+    pointerX: 0,
+    pointerY: 0,
+    pullAngle: 0,
+    pullDist: 0,
+    pullProgress: 0,
+    smoothPullX: 0,
+    smoothPullY: 0,
+    lightOffsetX: 0,
+    lightOffsetY: 0,
+
+    // Visual juice
+    shakeMag: 0,
+    flashAlpha: 0,
+    flashColor: '#FFFFFF',
+    prismSweep: 0,
+    orbScale: 1,
+    orbScaleVel: 0,
+    lastUrgentSec: 6,
+    nowSec: 0,
+    hasInteracted: false
+  };
+
+  /* ============================================================
+     9. DOM REFERENCES
+     ============================================================ */
+  const dom = {
+    scorePill: document.getElementById('score-pill'),
+    scoreVal: document.getElementById('hud-score'),
+    multVal: document.getElementById('hud-mult'),
+    timerPill: document.getElementById('timer-pill'),
+    timerVal: document.getElementById('hud-timer'),
+    soundBtn: document.getElementById('sound-btn'),
+    iconSoundOn: document.getElementById('icon-sound-on'),
+    iconSoundOff: document.getElementById('icon-sound-off'),
+    comboCluster: document.getElementById('combo-cluster'),
+    comboNum: document.getElementById('combo-num'),
+    comboTag: document.getElementById('combo-tag'),
+    comboBarFill: document.getElementById('combo-bar-fill'),
+    comboNearHint: document.getElementById('combo-near-hint'),
+    gambleBanner: document.getElementById('gamble-banner'),
+    islandToast: document.getElementById('island-toast'),
+    islandDot: document.getElementById('island-dot'),
+    islandText: document.getElementById('island-text'),
+    ghostRail: document.getElementById('ghost-rail'),
+    ghostFill: document.getElementById('ghost-fill'),
+    ghostLabel: document.getElementById('ghost-label'),
+    whisperCue: document.getElementById('whisper-cue'),
+    nextHookPill: document.getElementById('next-hook-pill'),
+    nextHookOrb: document.getElementById('next-hook-orb'),
+    nextHookText: document.getElementById('next-hook-text'),
+    feverAura: document.getElementById('fever-aura'),
+    urgencyVignette: document.getElementById('urgency-vignette'),
+
+    // Modals
+    gambleModal: document.getElementById('gamble-modal'),
+    gambleSafeVal: document.getElementById('gamble-safe-val'),
+    gambleRiskVal: document.getElementById('gamble-risk-val'),
+    btnGambleSafe: document.getElementById('btn-gamble-safe'),
+    btnGambleRisk: document.getElementById('btn-gamble-risk'),
+
+    reviveModal: document.getElementById('revive-modal'),
+    reviveArc: document.getElementById('revive-arc'),
+    reviveCount: document.getElementById('revive-count'),
+    reviveTitle: document.getElementById('revive-title'),
+    reviveDesc: document.getElementById('revive-desc'),
+    btnReviveGo: document.getElementById('btn-revive-go'),
+    btnReviveSkip: document.getElementById('btn-revive-skip'),
+
+    posterModal: document.getElementById('poster-modal'),
+    posterCard: document.getElementById('poster-card'),
+    posterBadges: document.getElementById('poster-badges'),
+    posterScore: document.getElementById('poster-score'),
+    posterRank: document.getElementById('poster-rank'),
+    posterRecordDelta: document.getElementById('poster-record-delta'),
+    posterMaxCombo: document.getElementById('poster-max-combo'),
+    posterRelease: document.getElementById('poster-release'),
+    posterSnaps: document.getElementById('poster-snaps'),
+    codexProgress: document.getElementById('codex-progress'),
+    codexNearMiss: document.getElementById('codex-near-miss'),
+    codexGrid: document.getElementById('codex-grid'),
+    posterAchRow: document.getElementById('poster-ach-row'),
+    posterQuote: document.getElementById('poster-quote'),
+    posterDailyNote: document.getElementById('poster-daily-note'),
+    posterDate: document.getElementById('poster-date'),
+    posterActions: document.getElementById('poster-actions'),
+    btnPlayAgain: document.getElementById('btn-play-again'),
+    btnCopyShare: document.getElementById('btn-copy-share'),
+    copyBtnLabel: document.getElementById('copy-btn-label'),
+    btnCleanShot: document.getElementById('btn-clean-shot'),
+    screenshotToast: document.getElementById('screenshot-toast')
+  };
+
+  let toastTimer = null;
+  function showIslandToast(text, color = '#7CE2FF', duration = 2200) {
+    dom.islandText.textContent = text;
+    dom.islandDot.style.background = color;
+    dom.islandDot.style.boxShadow = `0 0 10px ${color}`;
+    dom.islandToast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => dom.islandToast.classList.remove('show'), duration);
+  }
+
+  function syncMuteUI() {
+    dom.soundBtn.classList.toggle('muted', AUDIO.muted);
+    dom.iconSoundOn.style.display = AUDIO.muted ? 'none' : 'block';
+    dom.iconSoundOff.style.display = AUDIO.muted ? 'block' : 'none';
+  }
+  syncMuteUI();
+
+  dom.soundBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+  dom.soundBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    AUDIO.unlock();
+    AUDIO.setMuted(!AUDIO.muted);
+    syncMuteUI();
+    if (!AUDIO.muted) AUDIO.playUiTap();
+  });
+
+  /* ============================================================
+     10. TIER ROLLER, PITY, NEXT HOOK & ACHIEVEMENTS
+     ============================================================ */
+  function rollNextSpec(upcomingSnapIndex) {
+    // Determine tier with pity + first-game guarantee
+    let tier = 'common';
+    const isFirstGuarantee = !STATE.firstGameGuaranteedUsed && STATE.nextTierHint !== 'legendary' && upcomingSnapIndex === CONFIG.FIRST_GAME_GUARANTEE_SNAP;
+
+    if (isFirstGuarantee || STATE.dryLeg + 1 >= CONFIG.HARD_PITY_LEGENDARY) {
+      tier = 'legendary';
+    } else if (STATE.dryRare + 1 >= CONFIG.HARD_PITY_RARE) {
+      tier = Math.random() < 0.22 ? 'legendary' : 'rare';
+    } else {
+      const extraDry = Math.max(0, STATE.dryRare - CONFIG.SOFT_PITY_START + 1);
+      const ddaLuck = STATE.ddaOffset > 0.05 ? 0.025 : 0;
+      const pSecret = CONFIG.PROB_SECRET;
+      const pLeg = Math.min(0.32, CONFIG.PROB_LEGENDARY + extraDry * CONFIG.SOFT_PITY_LEG_INC + ddaLuck * 0.4);
+      const pRare = Math.min(0.65, CONFIG.PROB_RARE + extraDry * CONFIG.SOFT_PITY_RARE_INC + ddaLuck);
+      const r = Math.random();
+      if (r < pSecret) tier = 'secret';
+      else if (r < pSecret + pLeg) tier = 'legendary';
+      else if (r < pSecret + pLeg + pRare) tier = 'rare';
+      else tier = 'common';
+    }
+
+    let mat;
+    if (tier === 'secret') {
+      mat = SECRET_MATERIAL;
+    } else if (tier === 'legendary') {
+      mat = CORE_MATERIALS.find(m => m.tier === 'legendary');
+    } else if (tier === 'rare') {
+      const rares = [...CORE_MATERIALS.filter(m => m.tier === 'rare'), DAILY_MATERIAL];
+      // Favor today's daily limited slightly so players can feel the thrill of catching it
+      mat = Math.random() < 0.34 ? DAILY_MATERIAL : rares[Math.floor(Math.random() * rares.length)];
+    } else {
+      const commons = CORE_MATERIALS.filter(m => m.tier === 'common');
+      const filtered = commons.filter(m => m.id !== STATE.currentMat.id);
+      mat = filtered[Math.floor(Math.random() * filtered.length)] || commons[0];
+    }
+
+    const canChain = STATE.chainCooldown <= 0 && upcomingSnapIndex >= 2 && tier !== 'secret';
+    const isChain = canChain && Math.random() < CONFIG.CHAIN_PROB;
+
+    return { mat, tier, isChain };
+  }
+
+  function updateNextHookUI() {
+    const m = STATE.nextMat;
+    dom.nextHookPill.className = 'glass';
+    if (STATE.nextIsChain) {
+      dom.nextHookPill.classList.add('chain');
+      dom.nextHookOrb.style.background = m.swatch;
+      dom.nextHookText.innerHTML = `下一颗 · <strong>星核连锁 · ${m.name}</strong>`;
+    } else if (STATE.nextTierHint === 'secret') {
+      // Keep secret truly mysterious (only subtle prismatic glint, never spoiling its name!)
+      dom.nextHookPill.classList.add('rare');
+      dom.nextHookOrb.style.background = 'radial-gradient(circle at 30% 25%, #FFFFFF, #9CEAFF 55%, #5C549E)';
+      dom.nextHookText.innerHTML = `下一颗 · <strong>未知棱光波动…</strong>`;
+    } else if (STATE.nextTierHint === 'legendary') {
+      dom.nextHookPill.classList.add('legendary');
+      dom.nextHookOrb.style.background = m.swatch;
+      dom.nextHookText.innerHTML = `下一颗 · <strong>✦ 传说气息 · ${m.name}</strong>`;
+    } else if (STATE.nextTierHint === 'rare') {
+      dom.nextHookPill.classList.add('rare');
+      dom.nextHookOrb.style.background = m.swatch;
+      dom.nextHookText.innerHTML = `下一颗 · <strong>${m.isDaily ? '今日限定 · ' : ''}${m.name}</strong>`;
+    } else {
+      dom.nextHookOrb.style.background = m.swatch;
+      dom.nextHookText.innerHTML = `下一颗 · <strong>${m.name}</strong>`;
+    }
+  }
+
+  function spawnSatellites(active) {
+    STATE.satellites = [];
+    if (!active) return;
+    for (let i = 0; i < CONFIG.CHAIN_COUNT; i++) {
+      STATE.satellites.push({
+        angle: (i / CONFIG.CHAIN_COUNT) * Math.PI * 2 + 0.4,
+        orbitR: ORB_R * 1.38 + (i % 2) * 10,
+        r: 14 + (i % 2) * 3,
+        speed: 0.9 + i * 0.16,
+        alive: true
+      });
+    }
+  }
+
+  function unlockMaterial(mat) {
+    STATE.roundCollectedMaterials.add(mat.id);
+    if (!SAVE.unlocked.includes(mat.id)) {
+      SAVE.unlocked.push(mat.id);
+      STATE.roundNewMaterials.add(mat.id);
+      persistSave();
+      const label = mat.isSecret
+        ? `✧ 隐藏彩蛋发现 · ${mat.name}`
+        : (mat.isDaily ? `✦ 解锁今日限定 · ${mat.name}` : `✦ 图鉴新收录 · ${mat.name}`);
+      showIslandToast(label, mat.stops[1], 2400);
+    }
+    if (SAVE.unlocked.length >= 5) grantAchievement('collector_5');
+  }
+
+  function grantAchievement(id) {
+    if (SAVE.achievements.includes(id)) return;
+    const def = ACHIEVEMENTS.find(a => a.id === id);
+    if (!def) return;
+    SAVE.achievements.push(id);
+    STATE.roundNewAchievements.push(def);
+    persistSave();
+    showIslandToast(`★ 成就解锁 · ${def.name}`, '#F5D488', 2400);
+    AUDIO.playMilestone();
+  }
+
+  /* ============================================================
+     11. DIFFICULTY CURVE & THRESHOLD CALCULATION
+     ============================================================ */
+  function getStretchThreshold() {
+    const base = Math.max(80, Math.min(110, W * 0.245));
+    let phaseMult = 1.0;
+    if (STATE.elapsed < CONFIG.PHASE1_END) phaseMult = 0.90;
+    else if (STATE.elapsed < CONFIG.PHASE2_END) phaseMult = 1.08;
+    else phaseMult = 0.98;
+    return base * phaseMult * (1 + STATE.ddaOffset);
+  }
+
+  function getComboTimeout() {
+    // Subtle DDA grace when player had recent slips
+    return CONFIG.COMBO_TIMEOUT_SEC + (STATE.ddaOffset < 0 ? Math.abs(STATE.ddaOffset) * 0.8 : 0);
+  }
+
+  function getCurrentMultiplier() {
+    const comboMult = Math.min(CONFIG.COMBO_MULT_CAP, 1 + Math.max(0, STATE.combo - 1) * CONFIG.COMBO_STEP_MULT);
+    const feverMult = STATE.fever ? CONFIG.FEVER_MULT : 1;
+    const gambleMult = STATE.gambleActive ? CONFIG.GAMBLE_MULT : 1;
+    return comboMult * feverMult * gambleMult;
+  }
+
+  /* ============================================================
+     12. PARTICLES, SHOCKWAVES & FLOATING TYPOGRAPHY
+     ============================================================ */
+  function spawnBurst(x, y, mat, tier, isCrit) {
+    const count = tier === 'secret' ? 38 : (tier === 'legendary' ? 32 : (tier === 'rare' ? 24 : (isCrit ? 22 : 16)));
+    for (let i = 0; i < count; i++) {
+      if (particles.length >= CONFIG.MAX_PARTICLES) particles.shift();
+      const ang = Math.random() * Math.PI * 2;
+      const depth = i % 5 === 0 ? 'fg' : (i % 3 === 0 ? 'bg' : 'mid');
+      const spd = depth === 'fg'
+        ? (220 + Math.random() * 260)
+        : (depth === 'mid' ? (120 + Math.random() * 220) : (60 + Math.random() * 110));
+      const color = tier === 'secret'
+        ? ['#FFFFFF', '#98EEFF', '#DFB6FF', '#FFE6A8'][i % 4]
+        : mat.stops[i % 3];
+      particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd + Math.cos(STATE.pullAngle) * 55,
+        vy: Math.sin(ang) * spd + Math.sin(STATE.pullAngle) * 55 - 24,
+        r: depth === 'fg' ? (9 + Math.random() * 7) : (depth === 'mid' ? (3.5 + Math.random() * 4.5) : (1.5 + Math.random() * 2.2)),
+        color,
+        depth,
+        life: 1,
+        decay: depth === 'fg' ? (1.45 + Math.random() * 0.5) : (1.1 + Math.random() * 0.65)
+      });
+    }
+
+    rings.push({
+      x, y,
+      r: ORB_R * 0.55,
+      maxR: tier === 'legendary' || tier === 'secret' ? Math.max(W, H) * 0.62 : ORB_R * 2.35,
+      alpha: tier === 'legendary' || tier === 'secret' ? 0.85 : 0.55,
+      lineW: tier === 'legendary' || tier === 'secret' ? 3.5 : 2.0,
+      color: tier === 'secret' ? '#FFFFFF' : mat.stops[1]
+    });
+    if (tier === 'legendary' || tier === 'secret') {
+      rings.push({
+        x, y,
+        r: ORB_R * 0.25,
+        maxR: Math.max(W, H) * 0.48,
+        alpha: 0.65,
+        lineW: 1.8,
+        color: '#FFF6D8'
+      });
+    }
+  }
+
+  function addFloatText(x, y, text, sub = '', color = '#FFFFFF', big = false) {
+    floatTexts.push({
+      x: Math.max(66, Math.min(W - 66, x)),
+      y: Math.max(130, Math.min(H - 130, y)),
+      vy: big ? -76 : -62,
+      text,
+      sub,
+      color,
+      big,
+      age: 0,
+      life: big ? 1.15 : 0.88
+    });
+  }
+
+  /* ============================================================
+     13. CORE SNAP, CHAIN REACTION, COMBO & GREEDY GAMBLE LOGIC
+     ============================================================ */
+  function updateComboHUD(pop = false) {
+    if (STATE.combo > 0) {
+      dom.comboCluster.classList.add('active');
+      dom.comboCluster.classList.toggle('fever', STATE.fever);
+      dom.comboNum.textContent = `×${STATE.combo}`;
+      dom.comboTag.textContent = STATE.fever ? 'FEVER 2×' : 'COMBO';
+      dom.comboNearHint.classList.toggle('show', !STATE.fever && STATE.combo === CONFIG.FEVER_COMBO - 1);
+      if (pop) {
+        dom.comboCluster.classList.remove('pop');
+        void dom.comboCluster.offsetWidth;
+        dom.comboCluster.classList.add('pop');
+        setTimeout(() => dom.comboCluster.classList.remove('pop'), 150);
+      }
+    } else {
+      dom.comboCluster.classList.remove('active', 'fever', 'pop');
+      dom.comboNearHint.classList.remove('show');
+    }
+
+    const mult = getCurrentMultiplier();
+    dom.multVal.textContent = `${mult.toFixed(1)}×`;
+    dom.multVal.classList.toggle('show', mult > 1.05);
+    dom.multVal.classList.toggle('fever', STATE.fever && !STATE.gambleActive);
+    dom.multVal.classList.toggle('gamble', STATE.gambleActive);
+    dom.feverAura.classList.toggle('active', STATE.fever);
+  }
+
+  function updateGhostRail() {
+    if (STATE.ghostTarget <= 0) {
+      dom.ghostRail.classList.remove('show');
+      return;
+    }
+    dom.ghostRail.classList.add('show');
+    const ratio = STATE.score / STATE.ghostTarget;
+    // Target tick sits at 84% height (top: 16%)
+    const fillPct = Math.min(100, ratio * 84);
+    dom.ghostFill.style.height = `${fillPct}%`;
+
+    const diff = STATE.ghostTarget - STATE.score;
+    const prefix = FRIEND_BEAT > 0 && STATE.ghostTarget === FRIEND_BEAT ? '好友' : '纪录';
+    if (diff > 0) {
+      const isNear = diff <= STATE.ghostTarget * 0.16;
+      dom.ghostRail.classList.toggle('near', isNear);
+      dom.ghostRail.classList.remove('passed');
+      dom.ghostLabel.textContent = isNear ? `差 ${diff} 破${prefix}!` : `差 ${diff}`;
+    } else {
+      dom.ghostRail.classList.remove('near');
+      dom.ghostRail.classList.add('passed');
+      dom.ghostLabel.textContent = `超越 +${Math.abs(diff)}`;
+      if (!STATE.ghostPassed) {
+        STATE.ghostPassed = true;
+        STATE.recordBroken = STATE.score > SAVE.bestScore && SAVE.bestScore > 0;
+        showIslandToast(FRIEND_BEAT > 0 ? '✦ 已超越好友挑战分！' : '✦ 刷新历史最高纪录！', '#FFE092', 2200);
+        AUDIO.playMilestone();
+        haptic('rare');
+        if (STATE.recordBroken) grantAchievement('new_record');
+      }
+    }
+  }
+
+  function breakCombo(reasonText = '') {
+    const hadCombo = STATE.combo > 0;
+    STATE.combo = 0;
+    STATE.comboTimer = 0;
+    STATE.fever = false;
+    STATE.consecutiveHits = 0;
+    STATE.consecutiveMisses += 1;
+
+    // DDA: quietly ease stretch threshold after 2 slips
+    if (STATE.consecutiveMisses >= 2) {
+      STATE.ddaOffset = Math.max(CONFIG.DDA_MIN, STATE.ddaOffset - 0.10);
+      STATE.consecutiveMisses = 0;
+    }
+
+    if (STATE.gambleActive) {
+      // Failed greedy gamble: forfeit staked bonus
+      STATE.gambleActive = false;
+      dom.gambleBanner.classList.remove('show');
+      STATE.score = Math.max(0, STATE.score - Math.round(STATE.gambleStake * 0.5));
+      addFloatText(ORB_CX, ORB_CY - ORB_R * 0.8, `狂冲中断 -${Math.round(STATE.gambleStake * 0.5)}`, '押注回撤', '#FF8F9A', true);
+    } else if (reasonText) {
+      addFloatText(ORB_CX, ORB_CY - ORB_R * 0.65, reasonText, '', 'rgba(255,224,162,0.92)', false);
+    }
+
+    if (hadCombo) AUDIO.playRecoil(true);
+    updateComboHUD(false);
+    updateGhostRail();
+  }
+
+  function triggerChainCascade(mat) {
+    STATE.chainCooldown = CONFIG.CHAIN_COOLDOWN_SEC;
+    STATE.chainHits += 1;
+    grantAchievement('chain_boom');
+
+    const sats = STATE.satellites.slice();
+    STATE.satellites = [];
+    sats.forEach((sat, idx) => {
+      setTimeout(() => {
+        if (STATE.phase !== 'playing') return;
+        const sx = ORB_CX + Math.cos(sat.angle) * sat.orbitR;
+        const sy = ORB_CY + Math.sin(sat.angle) * sat.orbitR;
+        STATE.combo += 1;
+        STATE.maxCombo = Math.max(STATE.maxCombo, STATE.combo);
+        STATE.comboTimer = getComboTimeout();
+        if (!STATE.fever && STATE.combo >= CONFIG.FEVER_COMBO) {
+          STATE.fever = true;
+          grantAchievement('fever_enter');
+        }
+        const pts = Math.round(CONFIG.PTS_CHAIN_BUBBLE * getCurrentMultiplier());
+        STATE.score += pts;
+        spawnBurst(sx, sy, mat, 'rare', false);
+        addFloatText(sx, sy - 16, `+${pts}`, '连锁晶爆', '#A8F2FF', false);
+        AUDIO.playChainPop(idx);
+        haptic('light');
+        STATE.shakeMag = Math.max(STATE.shakeMag, 4.5);
+        updateComboHUD(true);
+        updateGhostRail();
+      }, (idx + 1) * 90);
+    });
+  }
+
+  function executeSnap() {
+    const mat = STATE.currentMat;
+    const tier = mat.isSecret ? 'secret' : (mat.tier || 'common');
+    const wasChain = STATE.currentIsChain;
+
+    // Update combo immediately (zero latency)
+    STATE.snaps += 1;
+    STATE.combo += 1;
+    STATE.maxCombo = Math.max(STATE.maxCombo, STATE.combo);
+    STATE.comboTimer = getComboTimeout();
+    STATE.consecutiveMisses = 0;
+    STATE.consecutiveHits += 1;
+
+    // DDA: quietly increase stretch slightly for smooth masters
+    if (STATE.consecutiveHits >= 5) {
+      STATE.ddaOffset = Math.min(CONFIG.DDA_MAX, STATE.ddaOffset + 0.07);
+      STATE.consecutiveHits = 0;
+    }
+
+    if (!STATE.fever && STATE.combo >= CONFIG.FEVER_COMBO) {
+      STATE.fever = true;
+      grantAchievement('fever_enter');
+      showIslandToast('✦ 进入狂热状态 · 得分 2×', '#8CEBFF', 1800);
+    }
+
+    // Update pity trackers
+    if (tier === 'legendary' || tier === 'secret') {
+      STATE.dryLeg = 0;
+      STATE.dryRare = 0;
+      STATE.firstGameGuaranteedUsed = true;
+    } else if (tier === 'rare') {
+      STATE.dryRare = 0;
+      STATE.dryLeg += 1;
+    } else {
+      STATE.dryRare += 1;
+      STATE.dryLeg += 1;
+    }
+
+    // Roll Common Crit
+    const isCrit = tier === 'common' && Math.random() < CONFIG.PROB_COMMON_CRIT;
+    if (isCrit) STATE.critHits += 1;
+    if (tier === 'rare') STATE.rareHits += 1;
+    if (tier === 'legendary') STATE.legendaryHits += 1;
+    if (tier === 'secret') STATE.secretHit = true;
+    if (mat.isDaily) STATE.dailyHit = true;
+
+    // Points calculation
+    let basePts = CONFIG.PTS_COMMON;
+    if (tier === 'rare') basePts = CONFIG.PTS_RARE;
+    else if (tier === 'legendary') basePts = CONFIG.PTS_LEGENDARY;
+    else if (tier === 'secret') basePts = CONFIG.PTS_SECRET;
+    if (isCrit) basePts *= 2;
+
+    const earned = Math.round(basePts * getCurrentMultiplier());
+    STATE.score += earned;
+
+    // Greedy Gamble progress
+    if (STATE.gambleActive) {
+      STATE.gambleSnapsNeeded -= 1;
+      if (STATE.gambleSnapsNeeded <= 0) {
+        const jackpot = STATE.gambleStake * 2;
+        STATE.score += jackpot;
+        STATE.gambleActive = false;
+        STATE.gambleWon = true;
+        dom.gambleBanner.classList.remove('show');
+        grantAchievement('gamble_win');
+        addFloatText(ORB_CX, ORB_CY - ORB_R * 0.95, `狂冲大胜 +${jackpot}`, '2× 红利兑现!', '#FFE299', true);
+        AUDIO.playMilestone();
+        haptic('legendary');
+      }
+    }
+
+    // Unlocks & Achievements
+    unlockMaterial(mat);
+    if (STATE.snaps === 1) grantAchievement('first_snap');
+    if (STATE.combo >= 8) grantAchievement('combo_8');
+    if (tier === 'legendary') grantAchievement('legendary_hit');
+
+    // Burst visual point at the stretched neck apex
+    const burstX = ORB_CX + Math.cos(STATE.pullAngle) * (ORB_R * 0.85);
+    const burstY = ORB_CY + Math.sin(STATE.pullAngle) * (ORB_R * 0.85);
+    spawnBurst(burstX, burstY, mat, tier, isCrit);
+
+    // Floating score text
+    let subLabel = '';
+    let txtColor = '#FFFFFF';
+    let isBig = false;
+    if (tier === 'secret') {
+      subLabel = `✧ 隐藏彩蛋 · ${mat.name}`;
+      txtColor = '#FFFFFF';
+      isBig = true;
+      STATE.prismSweep = 1.0;
+    } else if (tier === 'legendary') {
+      subLabel = `✦ 传说大奖 · ${mat.name}`;
+      txtColor = '#FFE4A0';
+      isBig = true;
+    } else if (tier === 'rare') {
+      subLabel = mat.isDaily ? `今日限定 · ${mat.name}` : `稀有 · ${mat.name}`;
+      txtColor = mat.stops[1];
+      isBig = true;
+    } else if (isCrit) {
+      subLabel = '暴击 ×2!';
+      txtColor = '#B6F2FF';
+      isBig = true;
+    }
+    addFloatText(burstX, burstY - 12, `+${earned}`, subLabel, txtColor, isBig);
+
+    // Elastic recoil impulse on softbody contour (strong damped wobble)
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * Math.PI * 2;
+      const diff = Math.atan2(Math.sin(a - STATE.pullAngle), Math.cos(a - STATE.pullAngle));
+      const lobe = Math.exp(-(diff * diff) / 0.45);
+      softV[i] -= lobe * 520;
+      softV[i] += (1 - lobe) * 160;
+    }
+    STATE.orbScale = 0.84;
+    STATE.orbScaleVel = 5.4;
+
+    // Screen shake & flash
+    if (tier === 'secret' || tier === 'legendary') {
+      STATE.shakeMag = 11;
+      STATE.flashAlpha = 0.42;
+      STATE.flashColor = tier === 'secret' ? '#E4F6FF' : '#FFE4A2';
+      haptic('legendary');
+    } else if (tier === 'rare' || isCrit) {
+      STATE.shakeMag = 6.2;
+      STATE.flashAlpha = 0.2;
+      STATE.flashColor = mat.stops[1];
+      haptic('rare');
+    } else {
+      STATE.shakeMag = 3.2;
+      haptic(STATE.combo % 5 === 0 ? 'combo' : 'snap');
+    }
+
+    // Sound immediately on snap frame
+    AUDIO.playSnap(tier, STATE.combo, isCrit, STATE.fever);
+
+    // Score pill spring bump
+    dom.scorePill.classList.remove('bump');
+    void dom.scorePill.offsetWidth;
+    dom.scorePill.classList.add('bump');
+    setTimeout(() => dom.scorePill.classList.remove('bump'), 150);
+
+    // Trigger Chain satellites if this was a Resonance Core
+    if (wasChain) {
+      triggerChainCascade(mat);
+    }
+
+    // Advance current orb -> next orb, and roll new Next Hook!
+    STATE.currentMat = STATE.nextMat;
+    STATE.currentIsChain = STATE.nextIsChain;
+    spawnSatellites(STATE.currentIsChain);
+
+    const upcoming = rollNextSpec(STATE.snaps + 2);
+    STATE.nextMat = upcoming.mat;
+    STATE.nextTierHint = upcoming.tier;
+    STATE.nextIsChain = upcoming.isChain;
+    updateNextHookUI();
+
+    // Seamlessly re-anchor drag so player can keep dragging in a continuous single stroke!
+    STATE.anchorX = STATE.pointerX;
+    STATE.anchorY = STATE.pointerY;
+    STATE.pullDist = 0;
+    STATE.pullProgress = 0;
+
+    updateComboHUD(true);
+    updateGhostRail();
+  }
+
+  /* ============================================================
+     14. GREEDY GAMBLE & REVIVE MODALS
+     ============================================================ */
+  function openGreedyGamble() {
+    STATE.gambleTriggered = true;
+    STATE.phase = 'gamble';
+    STATE.dragging = false;
+    STATE.pullDist = 0;
+    STATE.pullProgress = 0;
+    AUDIO.updateStretch(0, false);
+
+    const stake = Math.max(450, Math.round((STATE.score * 0.28) / 10) * 10);
+    STATE.gambleStake = stake;
+    dom.gambleSafeVal.textContent = `稳拿 +${stake}`;
+    dom.gambleRiskVal.textContent = `6秒3连奖 +${stake * 2}`;
+    dom.gambleModal.classList.add('open');
+    AUDIO.playMilestone();
+    haptic('rare');
+
+    clearTimeout(STATE.gambleModalTimer);
+    STATE.gambleModalTimer = setTimeout(() => {
+      if (STATE.phase === 'gamble') resolveGreedyGamble(false);
+    }, 5500);
+  }
+
+  function resolveGreedyGamble(takeRisk) {
+    if (STATE.phase !== 'gamble') return;
+    clearTimeout(STATE.gambleModalTimer);
+    dom.gambleModal.classList.remove('open');
+    STATE.phase = 'playing';
+    // Keep combo alive right after modal
+    if (STATE.combo > 0) STATE.comboTimer = getComboTimeout();
+
+    if (!takeRisk) {
+      STATE.score += STATE.gambleStake;
+      addFloatText(ORB_CX, ORB_CY - ORB_R * 0.6, `稳拿 +${STATE.gambleStake}`, '落袋为安', '#C8F4FF', true);
+      AUDIO.playUiTap();
+      haptic('snap');
+      updateGhostRail();
+    } else {
+      STATE.gambleActive = true;
+      STATE.gambleTimer = CONFIG.GAMBLE_DURATION;
+      STATE.gambleSnapsNeeded = CONFIG.GAMBLE_TARGET_SNAPS;
+      dom.gambleBanner.classList.add('show');
+      addFloatText(ORB_CX, ORB_CY - ORB_R * 0.6, '2× 狂冲开启!', '稳住 3 连拿双倍', '#FFE49E', true);
+      AUDIO.playMilestone();
+      haptic('rare');
+    }
+    updateComboHUD(false);
+  }
+
+  dom.btnGambleSafe.addEventListener('click', (e) => { e.stopPropagation(); resolveGreedyGamble(false); });
+  dom.btnGambleRisk.addEventListener('click', (e) => { e.stopPropagation(); resolveGreedyGamble(true); });
+
+  function openReviveModal() {
+    STATE.phase = 'revive';
+    STATE.reviveUsed = true;
+    STATE.reviveCountdown = CONFIG.REVIVE_COUNTDOWN;
+    STATE.dragging = false;
+    STATE.pullDist = 0;
+    STATE.pullProgress = 0;
+    AUDIO.updateStretch(0, false);
+    dom.urgencyVignette.classList.remove('active');
+
+    const gapToBest = STATE.ghostTarget > 0 ? Math.max(0, STATE.ghostTarget - STATE.score) : 0;
+    if (gapToBest > 0 && gapToBest <= 1200) {
+      dom.reviveTitle.textContent = `就差 ${gapToBest} 分破纪录！`;
+      dom.reviveDesc.textContent = '保留当前连击，立刻加时 3.0 秒把纪录拿下。';
+    } else {
+      dom.reviveTitle.textContent = '手感正热，再续 3 秒冲一波！';
+      dom.reviveDesc.textContent = '保留当前连击与狂热手感，立刻加时 3.0 秒。';
+    }
+    dom.reviveModal.classList.add('open');
+    haptic('rare');
+  }
+
+  function triggerRevive() {
+    if (STATE.phase !== 'revive') return;
+    dom.reviveModal.classList.remove('open');
+    STATE.phase = 'playing';
+    STATE.timeLeft = CONFIG.REVIVE_ADD_SECONDS;
+    STATE.lastUrgentSec = 4;
+    if (STATE.combo > 0) STATE.comboTimer = getComboTimeout();
+    addFloatText(ORB_CX, ORB_CY - ORB_R * 0.5, '+3.0 秒极限冲刺!', '连击已保留', '#98EEFF', true);
+    AUDIO.playMilestone();
+    haptic('rare');
+  }
+
+  dom.btnReviveGo.addEventListener('click', (e) => { e.stopPropagation(); triggerRevive(); });
+  dom.btnReviveSkip.addEventListener('click', (e) => { e.stopPropagation(); finishRound(); });
+
+  /* ============================================================
+     15. SETTLEMENT POSTER, COPY SHARE & ZERO-LATENCY RESTART
+     ============================================================ */
+  let currentShareText = '';
+  let cleanShotTimer = null;
+
+  function buildShareCopy(score, rank, releasePct, gapToBest, missingName, beatRecord) {
+    const shareUrl = new URL(window.location.href);
+    shareUrl.searchParams.set('beat', String(score));
+    const urlStr = shareUrl.toString();
+
+    let hook;
+    if (FRIEND_BEAT > 0 && score > FRIEND_BEAT) {
+      hook = `刚刚反超你的 ${FRIEND_BEAT.toLocaleString()} 分！30秒在《星云捏捏》拉出 ${score.toLocaleString()} 分（压力释放 ${releasePct}%），你还能再反杀回来？`;
+    } else if (beatRecord) {
+      hook = `我在《星云捏捏》30秒刷新个人纪录 ${score.toLocaleString()} 分，拿下「${rank}」，压力释放 ${releasePct}%，敢来破我的线吗？`;
+    } else if (gapToBest > 0 && gapToBest <= 900) {
+      hook = `气死！《星云捏捏》30秒拉了 ${score.toLocaleString()} 分，就差 ${gapToBest} 分破纪录，你手比我稳？`;
+    } else if (missingName) {
+      hook = `我在《星云捏捏》30秒捏爆 ${STATE.snaps} 颗星云、狂揽 ${score.toLocaleString()} 分（${STATE.maxCombo}连击），就差《${missingName}》集齐图鉴，来比比谁更解压？`;
+    } else {
+      hook = `我在《星云捏捏》30秒拉出 ${score.toLocaleString()} 分，达成 ${STATE.maxCombo} 连击、压力释放 ${releasePct}%，不服点开直接对着我分数打！`;
+    }
+    return { quote: hook, full: `${hook}\n👇 点开直接挑战我的分数：\n${urlStr}` };
+  }
+
+  function finishRound() {
+    if (STATE.phase === 'ended') return;
+    STATE.phase = 'ended';
+    STATE.dragging = false;
+    AUDIO.updateStretch(0, false);
+    dom.reviveModal.classList.remove('open');
+    dom.gambleModal.classList.remove('open');
+    dom.gambleBanner.classList.remove('show');
+    dom.urgencyVignette.classList.remove('active');
+    dom.feverAura.classList.remove('active');
+
+    const prevBest = SAVE.bestScore;
+    const finalScore = STATE.score;
+    const isNewBest = finalScore > prevBest && finalScore > 0;
+    if (isNewBest) {
+      SAVE.bestScore = finalScore;
+      if (prevBest > 0) grantAchievement('new_record');
+    }
+    SAVE.gamesPlayed += 1;
+    persistSave();
+
+    const rank = getRankTitle(finalScore);
+    const releasePct = Math.min(100, Math.max(18, Math.round(28 + STATE.snaps * 2.6 + STATE.maxCombo * 1.8)));
+    const gapToBest = prevBest > finalScore ? (prevBest - finalScore) : 0;
+
+    // Poster ambient glow matches last collected material
+    dom.posterCard.style.setProperty('--poster-glow', STATE.currentMat.glow);
+
+    // Badges
+    dom.posterBadges.innerHTML = '';
+    if (isNewBest && prevBest > 0) {
+      dom.posterBadges.innerHTML += `<span class="pill-badge pill-record">✦ 新纪录 +${(finalScore - prevBest).toLocaleString()}</span>`;
+    }
+    if (STATE.dailyHit || SAVE.unlocked.includes(DAILY_MATERIAL.id)) {
+      dom.posterBadges.innerHTML += `<span class="pill-badge pill-daily">今日限定 · ${DAILY_MATERIAL.name}</span>`;
+    }
+    if (STATE.secretHit) {
+      dom.posterBadges.innerHTML += `<span class="pill-badge pill-secret">✧ 隐藏彩蛋 · ${SECRET_MATERIAL.name}</span>`;
+    }
+
+    // Score & record delta
+    dom.posterRank.textContent = rank;
+    if (isNewBest && prevBest > 0) {
+      dom.posterRecordDelta.textContent = `打破原纪录 ${prevBest.toLocaleString()} (+${(finalScore - prevBest).toLocaleString()})`;
+    } else if (prevBest > finalScore) {
+      dom.posterRecordDelta.textContent = `距最高纪录差 ${gapToBest.toLocaleString()} 分`;
+    } else {
+      dom.posterRecordDelta.textContent = `首局定标 · 最高纪录 ${finalScore.toLocaleString()}`;
+    }
+
+    dom.posterMaxCombo.textContent = `×${STATE.maxCombo}`;
+    dom.posterRelease.textContent = `${releasePct}%`;
+    dom.posterSnaps.textContent = `${STATE.snaps}`;
+
+    // Codex grid (Visible core + today's daily; secret only appended if unlocked!)
+    const displayList = SAVE.unlocked.includes(SECRET_MATERIAL.id)
+      ? [...VISIBLE_CODEX, SECRET_MATERIAL]
+      : VISIBLE_CODEX;
+    let unlockedVisible = 0;
+    let firstMissing = null;
+    dom.codexGrid.innerHTML = '';
+    displayList.forEach(item => {
+      const owned = SAVE.unlocked.includes(item.id);
+      if (owned && !item.isSecret) unlockedVisible += 1;
+      if (!owned && !firstMissing && !item.isSecret) firstMissing = item;
+
+      const cell = document.createElement('div');
+      cell.className = 'codex-cell' + (owned ? '' : ' locked') + (STATE.roundNewMaterials.has(item.id) ? ' new-unlock' : '');
+      cell.innerHTML = `
+        ${STATE.roundNewMaterials.has(item.id) ? '<span class="codex-new-dot"></span>' : ''}
+        <span class="codex-orb" style="background:${item.swatch}"></span>
+        <span class="codex-name">${owned ? item.name : '未解锁'}</span>
+      `;
+      dom.codexGrid.appendChild(cell);
+    });
+
+    dom.codexProgress.textContent = `${unlockedVisible}/${VISIBLE_CODEX.length}`;
+    dom.codexNearMiss.textContent = firstMissing
+      ? `还差《${firstMissing.name}》集齐图鉴`
+      : '✦ 本日图鉴已全收集！';
+
+    // Round New Achievements
+    dom.posterAchRow.innerHTML = '';
+    STATE.roundNewAchievements.slice(0, 3).forEach(a => {
+      const chip = document.createElement('span');
+      chip.className = 'ach-chip';
+      chip.textContent = `★ 新成就 · ${a.name}`;
+      dom.posterAchRow.appendChild(chip);
+    });
+
+    // Provocation copy + share link
+    const copyObj = buildShareCopy(finalScore, rank, releasePct, gapToBest, firstMissing ? firstMissing.name : '', isNewBest && prevBest > 0);
+    currentShareText = copyObj.full;
+    dom.posterQuote.textContent = `“${copyObj.quote}”`;
+    dom.posterDailyNote.textContent = `今日限定《${DAILY_MATERIAL.name}》· 错过不再有`;
+    dom.posterDate.textContent = DAILY_MATERIAL.dateKey.replace(/-/g, '.');
+    dom.copyBtnLabel.textContent = '复制挑衅文案';
+    dom.posterActions.classList.remove('clean-hidden');
+
+    // Open poster with spring count-up score animation
+    dom.posterModal.classList.add('open');
+    animatePosterScore(finalScore);
+    if (isNewBest && prevBest > 0) {
+      AUDIO.playMilestone();
+      haptic('legendary');
+      spawnBurst(ORB_CX, ORB_CY * 0.65, CORE_MATERIALS[7], 'legendary', false);
+    } else {
+      AUDIO.playUiTap();
+    }
+  }
+
+  function animatePosterScore(target) {
+    const start = performance.now();
+    const dur = 620;
+    function step(now) {
+      const t = Math.min(1, (now - start) / dur);
+      const eased = 1 - Math.pow(1 - t, 3);
+      dom.posterScore.textContent = Math.round(target * eased).toLocaleString();
+      if (t < 1 && STATE.phase === 'ended') requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  function resetRound() {
+    clearTimeout(STATE.gambleModalTimer);
+    clearTimeout(cleanShotTimer);
+    dom.posterModal.classList.remove('open');
+    dom.gambleModal.classList.remove('open');
+    dom.reviveModal.classList.remove('open');
+    dom.gambleBanner.classList.remove('show');
+    dom.urgencyVignette.classList.remove('active');
+    dom.feverAura.classList.remove('active');
+
+    STATE.phase = 'ready';
+    STATE.timeLeft = CONFIG.ROUND_SECONDS;
+    STATE.elapsed = 0;
+    STATE.score = 0;
+    STATE.displayScore = 0;
+    STATE.combo = 0;
+    STATE.maxCombo = 0;
+    STATE.comboTimer = 0;
+    STATE.fever = false;
+    STATE.snaps = 0;
+    STATE.legendaryHits = 0;
+    STATE.rareHits = 0;
+    STATE.critHits = 0;
+    STATE.chainHits = 0;
+    STATE.secretHit = false;
+    STATE.dailyHit = false;
+    STATE.dryRare = 0;
+    STATE.dryLeg = 0;
+    STATE.firstGameGuaranteedUsed = SAVE.gamesPlayed > 0;
+    STATE.chainCooldown = 0;
+    STATE.ddaOffset = 0;
+    STATE.consecutiveMisses = 0;
+    STATE.consecutiveHits = 0;
+    STATE.gambleTriggered = false;
+    STATE.gambleActive = false;
+    STATE.gambleTimer = 0;
+    STATE.gambleWon = false;
+    STATE.reviveUsed = false;
+    STATE.roundNewMaterials = new Set();
+    STATE.roundCollectedMaterials = new Set();
+    STATE.roundNewAchievements = [];
+    STATE.recordBroken = false;
+    STATE.ghostTarget = Math.max(SAVE.bestScore, FRIEND_BEAT);
+    STATE.ghostPassed = false;
+    STATE.dragging = false;
+    STATE.pointerId = null;
+    STATE.pullDist = 0;
+    STATE.pullProgress = 0;
+    STATE.smoothPullX = 0;
+    STATE.smoothPullY = 0;
+    STATE.lastUrgentSec = 6;
+
+    // Reset softbody with fresh gentle spring pop
+    softR.fill(0);
+    softV.fill(0);
+    STATE.orbScale = 0.86;
+    STATE.orbScaleVel = 4.2;
+    particles.length = 0;
+    rings.length = 0;
+    floatTexts.length = 0;
+
+    // First orb & next hook preview
+    const commons = CORE_MATERIALS.filter(m => m.tier === 'common');
+    STATE.currentMat = commons[Math.floor(Math.random() * commons.length)];
+    STATE.currentIsChain = false;
+    spawnSatellites(false);
+
+    const nextSpec = rollNextSpec(2);
+    STATE.nextMat = nextSpec.mat;
+    STATE.nextTierHint = nextSpec.tier;
+    STATE.nextIsChain = nextSpec.isChain;
+
+    dom.scoreVal.textContent = '0';
+    dom.timerVal.textContent = CONFIG.ROUND_SECONDS.toFixed(1);
+    dom.timerPill.classList.remove('urgent', 'heartbeat');
+    updateComboHUD(false);
+    updateNextHookUI();
+    updateGhostRail();
+    AUDIO.lastPitchIndex = 0;
+  }
+
+  dom.btnPlayAgain.addEventListener('click', (e) => {
+    e.stopPropagation();
+    AUDIO.unlock();
+    AUDIO.playUiTap();
+    haptic('light');
+    resetRound();
+  });
+
+  dom.btnCopyShare.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    AUDIO.playUiTap();
+    haptic('light');
+    let copied = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(currentShareText);
+        copied = true;
+      }
+    } catch (_) {}
+    if (!copied) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = currentShareText;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        copied = true;
+      } catch (_) {}
+    }
+    dom.copyBtnLabel.textContent = copied ? '✓ 文案与链接已复制' : '请长按上方文案复制';
+    setTimeout(() => { dom.copyBtnLabel.textContent = '复制挑衅文案'; }, 2400);
+  });
+
+  dom.btnCleanShot.addEventListener('click', (e) => {
+    e.stopPropagation();
+    AUDIO.playUiTap();
+    dom.posterActions.classList.add('clean-hidden');
+    dom.screenshotToast.classList.add('show');
+    clearTimeout(cleanShotTimer);
+    cleanShotTimer = setTimeout(() => {
+      dom.posterActions.classList.remove('clean-hidden');
+      dom.screenshotToast.classList.remove('show');
+    }, 4200);
+  });
+
+  dom.posterCard.addEventListener('click', () => {
+    if (dom.posterActions.classList.contains('clean-hidden')) {
+      clearTimeout(cleanShotTimer);
+      dom.posterActions.classList.remove('clean-hidden');
+      dom.screenshotToast.classList.remove('show');
+    }
+  });
+
+  /* ============================================================
+     16. TOUCH / POINTER CONTINUOUS DRAG ENGINE (ZERO LATENCY)
+     ============================================================ */
+  function isInteractiveTarget(target) {
+    return target && target.closest && target.closest('.interactive-ui');
+  }
+
+  function onPointerDown(e) {
+    if (isInteractiveTarget(e.target)) return;
+    if (STATE.phase !== 'ready' && STATE.phase !== 'playing') return;
+
+    e.preventDefault();
+    AUDIO.unlock();
+
+    if (STATE.phase === 'ready') {
+      STATE.phase = 'playing';
+      if (!STATE.hasInteracted) {
+        STATE.hasInteracted = true;
+        dom.whisperCue.classList.add('hidden');
+      }
+    }
+
+    STATE.dragging = true;
+    STATE.pointerId = e.pointerId;
+    STATE.anchorX = e.clientX;
+    STATE.anchorY = e.clientY;
+    STATE.pointerX = e.clientX;
+    STATE.pointerY = e.clientY;
+    STATE.pullDist = 0;
+    STATE.pullProgress = 0;
+
+    // Immediate frame-0 tactile squash/attract impulse toward finger!
+    const dirAng = Math.atan2(e.clientY - ORB_CY, e.clientX - ORB_CX);
+    STATE.pullAngle = dirAng;
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * Math.PI * 2;
+      const d = Math.atan2(Math.sin(a - dirAng), Math.cos(a - dirAng));
+      softV[i] += Math.exp(-(d * d) / 0.65) * 190 - 55;
+    }
+    STATE.orbScale = 0.955;
+    STATE.orbScaleVel = 1.6;
+    AUDIO.playGrab();
+    haptic('light');
+  }
+
+  function onPointerMove(e) {
+    // Subtle ambient lighting follows pointer even when hovering on desktop
+    STATE.lightOffsetX = ((e.clientX / W) - 0.5) * 0.24;
+    STATE.lightOffsetY = ((e.clientY / H) - 0.5) * 0.24;
+
+    if (!STATE.dragging || e.pointerId !== STATE.pointerId) return;
+    if (STATE.phase !== 'playing') return;
+
+    e.preventDefault();
+    STATE.pointerX = e.clientX;
+    STATE.pointerY = e.clientY;
+
+    const dx = STATE.pointerX - STATE.anchorX;
+    const dy = STATE.pointerY - STATE.anchorY;
+    const dist = Math.hypot(dx, dy);
+    if (dist > 3) {
+      STATE.pullAngle = Math.atan2(dy, dx);
+    }
+    STATE.pullDist = dist;
+    const threshold = getStretchThreshold();
+    STATE.pullProgress = Math.min(1, dist / threshold);
+
+    // Real-time audio pitch tracks stretch tension
+    AUDIO.updateStretch(STATE.pullProgress, true);
+
+    // Zero-latency snap right on the exact frame threshold is reached (never waits for release!)
+    if (STATE.pullProgress >= 1.0) {
+      executeSnap();
+    }
+  }
+
+  function onPointerUp(e) {
+    if (!STATE.dragging || (e.pointerId != null && e.pointerId !== STATE.pointerId)) return;
+    STATE.dragging = false;
+    STATE.pointerId = null;
+    AUDIO.updateStretch(0, false);
+
+    // Viscoelastic slow recoil when released before snap
+    const prog = STATE.pullProgress;
+    if (prog > 0.08) {
+      for (let i = 0; i < N; i++) {
+        const a = (i / N) * Math.PI * 2;
+        const d = Math.atan2(Math.sin(a - STATE.pullAngle), Math.cos(a - STATE.pullAngle));
+        softV[i] -= Math.exp(-(d * d) / 0.5) * (240 * prog);
+      }
+      if (prog >= CONFIG.NEAR_MISS_RATIO) {
+        const remainPct = Math.max(1, Math.round((1 - prog) * 100));
+        breakCombo(`就差 ${remainPct}% 绽裂!`);
+      } else if (prog >= CONFIG.MISS_RELEASE_RATIO) {
+        breakCombo(STATE.combo > 0 ? '断连回弹' : '');
+      } else {
+        AUDIO.playRecoil(false);
+      }
+    }
+    STATE.pullDist = 0;
+    STATE.pullProgress = 0;
+  }
+
+  const stage = document.getElementById('stage-wrap');
+  stage.addEventListener('pointerdown', onPointerDown, { passive: false });
+  window.addEventListener('pointermove', onPointerMove, { passive: false });
+  window.addEventListener('pointerup', onPointerUp, { passive: false });
+  window.addEventListener('pointercancel', onPointerUp, { passive: false });
+
+  // Strict mobile anti-scroll / anti-zoom / anti-contextmenu guards
+  document.addEventListener('touchmove', (e) => {
+    if (STATE.phase !== 'ended') e.preventDefault();
+  }, { passive: false });
+  document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  /* ============================================================
+     17. RENDERER (7-Layer Optical Softbody + 3-Tier Depth Field)
+     ============================================================ */
+  function buildSoftbodyPath(cx, cy, baseR, time) {
+    const pts = new Array(N);
+    const stretchPx = STATE.dragging ? Math.min(ORB_R * 0.42, STATE.pullProgress * ORB_R * 0.38) : 0;
+
+    for (let i = 0; i < N; i++) {
+      const ang = (i / N) * Math.PI * 2;
+      const breath = Math.sin(time * 1.6 + ang * 2) * 2.1 + Math.cos(time * 1.15 - ang * 3) * 1.3;
+
+      let deform = 0;
+      if (stretchPx > 0.5) {
+        const diff = Math.atan2(Math.sin(ang - STATE.pullAngle), Math.cos(ang - STATE.pullAngle));
+        // Elongated viscous lobe toward finger + perpendicular waist pinch (volume conservation)
+        const forward = Math.exp(-(diff * diff) / 0.34);
+        const waist = Math.exp(-Math.pow(Math.abs(diff) - Math.PI * 0.52, 2) / 0.24);
+        const tail = Math.exp(-Math.pow(Math.abs(diff) - Math.PI, 2) / 0.55);
+        deform = forward * stretchPx - waist * stretchPx * 0.26 - tail * stretchPx * 0.14;
+      }
+
+      const rad = Math.max(baseR * 0.52, (baseR + breath + softR[i] + deform) * STATE.orbScale);
+      pts[i] = {
+        x: cx + Math.cos(ang) * rad,
+        y: cy + Math.sin(ang) * rad
+      };
+    }
+    return pts;
+  }
+
+  function traceClosedSpline(pts) {
+    ctx.beginPath();
+    const len = pts.length;
+    const firstMidX = (pts[len - 1].x + pts[0].x) * 0.5;
+    const firstMidY = (pts[len - 1].y + pts[0].y) * 0.5;
+    ctx.moveTo(firstMidX, firstMidY);
+    for (let i = 0; i < len; i++) {
+      const curr = pts[i];
+      const next = pts[(i + 1) % len];
+      const mx = (curr.x + next.x) * 0.5;
+      const my = (curr.y + next.y) * 0.5;
+      ctx.quadraticCurveTo(curr.x, curr.y, mx, my);
+    }
+    ctx.closePath();
+  }
+
+  function render(dt) {
+    const t = STATE.nowSec;
+    const mat = STATE.currentMat;
+
+    // Camera micro-shake offset
+    let sx = 0, sy = 0;
+    if (STATE.shakeMag > 0.15) {
+      sx = (Math.random() - 0.5) * STATE.shakeMag * 2;
+      sy = (Math.random() - 0.5) * STATE.shakeMag * 2;
+      STATE.shakeMag *= Math.pow(0.001, dt);
+    } else {
+      STATE.shakeMag = 0;
+    }
+
+    ctx.save();
+    ctx.translate(sx, sy);
+
+    /* ---------- DEPTH LAYER 1: STUDIO BACKDROP & DISTANT BOKEH ---------- */
+    const bgGrad = ctx.createRadialGradient(
+      W * (0.28 + STATE.lightOffsetX * 0.3),
+      H * (0.16 + STATE.lightOffsetY * 0.2),
+      20,
+      W * 0.5, H * 0.52, Math.max(W, H) * 0.88
+    );
+    bgGrad.addColorStop(0, '#1B2132');
+    bgGrad.addColorStop(0.45, '#111521');
+    bgGrad.addColorStop(1, '#080A11');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(-16, -16, W + 32, H + 32);
+
+    // Subtle material-tinted studio atmosphere glow
+    const tintGrad = ctx.createRadialGradient(ORB_CX, ORB_CY, ORB_R * 0.2, ORB_CX, ORB_CY, Math.max(W, H) * 0.62);
+    tintGrad.addColorStop(0, mat.bgTint);
+    tintGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = tintGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Slow drifting distant bokeh dust
+    for (let i = 0; i < bgBokeh.length; i++) {
+      const b = bgBokeh[i];
+      const speedMul = STATE.fever ? 2.4 : 1.0;
+      b.x += b.vx * dt * speedMul;
+      b.y += b.vy * dt * speedMul;
+      if (b.y < -b.r) { b.y = H + b.r; b.x = Math.random() * W; }
+      if (b.x < -b.r) b.x = W + b.r;
+      if (b.x > W + b.r) b.x = -b.r;
+      const bgB = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
+      bgB.addColorStop(0, `rgba(210, 228, 255, ${b.alpha * (STATE.fever ? 1.5 : 1)})`);
+      bgB.addColorStop(1, 'rgba(210, 228, 255, 0)');
+      ctx.fillStyle = bgB;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Subtle film grain to prevent gradient banding
+    if (grainPattern) {
+      ctx.fillStyle = grainPattern;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    /* ---------- DEPTH LAYER 2: CONTACT SHADOW, CAUSTIC FLOOR & OPTICAL GEL ---------- */
+    const floatY = Math.sin(t * 1.45) * 5.5;
+    const targetPullX = STATE.dragging ? Math.cos(STATE.pullAngle) * STATE.pullProgress * 22 : 0;
+    const targetPullY = STATE.dragging ? Math.sin(STATE.pullAngle) * STATE.pullProgress * 22 : 0;
+    STATE.smoothPullX += (targetPullX - STATE.smoothPullX) * Math.min(1, dt * 16);
+    STATE.smoothPullY += (targetPullY - STATE.smoothPullY) * Math.min(1, dt * 16);
+
+    const cx = ORB_CX + STATE.smoothPullX;
+    const cy = ORB_CY + floatY + STATE.smoothPullY;
+
+    // 2A. Grounded Contact Shadow + Transmitted Caustic Floor Light Pool
+    const shadowY = ORB_CY + ORB_R * 1.18;
+    const shadowScale = 1 - floatY * 0.012 + STATE.pullProgress * 0.1;
+    ctx.save();
+    ctx.translate(cx + 8, shadowY);
+    ctx.scale(1.38 * shadowScale, 0.34 * shadowScale);
+    const shGrad = ctx.createRadialGradient(0, 0, ORB_R * 0.1, 0, 0, ORB_R);
+    shGrad.addColorStop(0, 'rgba(0, 0, 0, 0.56)');
+    shGrad.addColorStop(0.55, 'rgba(0, 0, 0, 0.22)');
+    shGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = shGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, ORB_R, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Colored optical caustic light focused through translucent gel onto surface
+    const caGrad = ctx.createRadialGradient(-10, -4, 4, 0, 0, ORB_R * 0.72);
+    caGrad.addColorStop(0, mat.caustic);
+    caGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalCompositeOperation = 'screen';
+    ctx.fillStyle = caGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, ORB_R * 0.72, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // 2B. Outer Soft Subsurface Halo (intensifies during Fever or Near-Miss)
+    const haloR = ORB_R * (1.42 + (STATE.fever ? 0.14 : 0) + STATE.pullProgress * 0.18);
+    const haloGrad = ctx.createRadialGradient(cx, cy, ORB_R * 0.45, cx, cy, haloR);
+    haloGrad.addColorStop(0, mat.glow);
+    haloGrad.addColorStop(0.6, STATE.fever ? 'rgba(156, 212, 255, 0.14)' : 'rgba(120, 170, 220, 0.05)');
+    haloGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = haloGrad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, haloR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 2C. Sleek Tension Ring + Near-Miss Luminous Arc
+    const ringR = ORB_R * 1.24;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(ORB_CX, ORB_CY + floatY * 0.4, ringR, 0, Math.PI * 2);
+    ctx.strokeStyle = STATE.fever ? 'rgba(176, 232, 255, 0.20)' : 'rgba(255, 255, 255, 0.07)';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    if (STATE.dragging && STATE.pullProgress > 0.02) {
+      const startA = STATE.pullAngle - STATE.pullProgress * Math.PI;
+      const endA = STATE.pullAngle + STATE.pullProgress * Math.PI;
+      const isNear = STATE.pullProgress >= CONFIG.NEAR_MISS_RATIO;
+      ctx.beginPath();
+      ctx.arc(ORB_CX, ORB_CY + floatY * 0.4, ringR, startA, endA);
+      ctx.strokeStyle = isNear ? '#FFF0B8' : mat.rim;
+      ctx.lineWidth = isNear ? 3.4 : 2.4;
+      ctx.lineCap = 'round';
+      ctx.shadowColor = isNear ? 'rgba(255, 234, 162, 0.9)' : mat.glow;
+      ctx.shadowBlur = isNear ? 16 : 8;
+      ctx.stroke();
+
+      // Near-miss crisp percentage hint right next to arc
+      if (isNear) {
+        const rem = Math.max(1, Math.round((1 - STATE.pullProgress) * 100));
+        ctx.shadowBlur = 0;
+        ctx.font = '700 12px -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif';
+        ctx.fillStyle = 'rgba(255, 240, 192, 0.95)';
+        ctx.textAlign = 'center';
+        ctx.fillText(`差 ${rem}% 绽裂`, ORB_CX, ORB_CY - ringR - 12);
+      }
+    }
+    ctx.restore();
+
+    // 2D. Seamless Viscous Gel Filament & Pinched Droplet (drawn cleanly outside stretched apex)
+    if (STATE.dragging && STATE.pullProgress > 0.22) {
+      const p = STATE.pullProgress;
+      const apexDist = ORB_R * (1.0 + p * 0.38);
+      const maxTip = Math.min(W * 0.48 - 14, apexDist + 14 + p * 26);
+      const tx = cx + Math.cos(STATE.pullAngle) * maxTip;
+      const ty = cy + Math.sin(STATE.pullAngle) * maxTip;
+      const neckX = cx + Math.cos(STATE.pullAngle) * (apexDist - 10);
+      const neckY = cy + Math.sin(STATE.pullAngle) * (apexDist - 10);
+      const perpX = -Math.sin(STATE.pullAngle);
+      const perpY = Math.cos(STATE.pullAngle);
+
+      const baseHalfW = ORB_R * (0.24 - p * 0.08);
+      const midHalfW = Math.max(2.6, 8.5 - p * 5.2);
+      const tipR = 7 + p * 7.5;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(neckX + perpX * baseHalfW, neckY + perpY * baseHalfW);
+      ctx.quadraticCurveTo(
+        (neckX + tx) * 0.5 + perpX * midHalfW,
+        (neckY + ty) * 0.5 + perpY * midHalfW,
+        tx + perpX * (tipR * 0.55),
+        ty + perpY * (tipR * 0.55)
+      );
+      ctx.arc(tx, ty, tipR, STATE.pullAngle + Math.PI * 0.44, STATE.pullAngle - Math.PI * 0.44, true);
+      ctx.quadraticCurveTo(
+        (neckX + tx) * 0.5 - perpX * midHalfW,
+        (neckY + ty) * 0.5 - perpY * midHalfW,
+        neckX - perpX * baseHalfW,
+        neckY - perpY * baseHalfW
+      );
+      ctx.closePath();
+
+      const tGrad = ctx.createLinearGradient(neckX, neckY, tx, ty);
+      tGrad.addColorStop(0, mat.stops[2]);
+      tGrad.addColorStop(0.55, mat.stops[1]);
+      tGrad.addColorStop(1, mat.stops[0]);
+      ctx.fillStyle = tGrad;
+      ctx.globalAlpha = 0.88;
+      ctx.fill();
+
+      // Delicate luminous edge on stretching filament
+      ctx.strokeStyle = p >= CONFIG.NEAR_MISS_RATIO ? 'rgba(255, 244, 198, 0.88)' : mat.rim;
+      ctx.lineWidth = p >= CONFIG.NEAR_MISS_RATIO ? 1.6 : 1.0;
+      ctx.stroke();
+
+      // Crisp specular highlight dot on pinched tip droplet
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.86)';
+      ctx.beginPath();
+      ctx.arc(tx - tipR * 0.28, ty - tipR * 0.3, tipR * 0.28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 2E. 7-LAYER OPTICAL SOFTBODY GEL ORB
+    const pts = buildSoftbodyPath(cx, cy, ORB_R, t);
+    ctx.save();
+    traceClosedSpline(pts);
+    ctx.clip();
+
+    // Layer 1: Multi-stop deep translucent body gradient (Key light top-left + finger micro-shift)
+    const lx = cx - ORB_R * (0.38 - STATE.lightOffsetX * 0.7);
+    const ly = cy - ORB_R * (0.42 - STATE.lightOffsetY * 0.7);
+    const bodyGrad = ctx.createRadialGradient(lx, ly, ORB_R * 0.06, cx, cy, ORB_R * 1.45);
+    bodyGrad.addColorStop(0, mat.stops[0]);
+    bodyGrad.addColorStop(0.28, mat.stops[1]);
+    bodyGrad.addColorStop(0.68, mat.stops[2]);
+    bodyGrad.addColorStop(1, mat.stops[3]);
+    ctx.fillStyle = bodyGrad;
+    ctx.fillRect(cx - ORB_R * 2.2, cy - ORB_R * 2.2, ORB_R * 4.4, ORB_R * 4.4);
+
+    // Layer 2: Internal swirling nebula ribbons (caustic turbulence inside gel)
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    const swirl1X = cx + Math.cos(t * 0.65) * ORB_R * 0.28 + Math.cos(STATE.pullAngle) * STATE.pullProgress * 28;
+    const swirl1Y = cy + Math.sin(t * 0.55) * ORB_R * 0.24 + Math.sin(STATE.pullAngle) * STATE.pullProgress * 28;
+    const sw1 = ctx.createRadialGradient(swirl1X, swirl1Y, 4, swirl1X, swirl1Y, ORB_R * 0.82);
+    sw1.addColorStop(0, mat.caustic);
+    sw1.addColorStop(0.55, STATE.fever ? 'rgba(200, 152, 255, 0.24)' : 'rgba(255, 255, 255, 0.08)');
+    sw1.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = sw1;
+    ctx.beginPath();
+    ctx.arc(swirl1X, swirl1Y, ORB_R * 0.82, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Layer 3: Next-Hook translucent inner silhouette / core iris
+    const corePulse = 0.24 + Math.sin(t * 2.6) * 0.03 + STATE.pullProgress * 0.08;
+    const nextCore = ctx.createRadialGradient(cx, cy + ORB_R * 0.08, 2, cx, cy + ORB_R * 0.08, ORB_R * corePulse * 1.7);
+    nextCore.addColorStop(0, STATE.nextMat.stops[1]);
+    nextCore.addColorStop(0.55, STATE.nextMat.caustic);
+    nextCore.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = 0.45 + STATE.pullProgress * 0.35;
+    ctx.fillStyle = nextCore;
+    ctx.beginPath();
+    ctx.arc(cx, cy + ORB_R * 0.08, ORB_R * corePulse * 1.7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Layer 4: Suspended internal micro-bubbles & stardust specks (pulled toward drag vector)
+    ctx.save();
+    for (let i = 0; i < internalSpecks.length; i++) {
+      const sp = internalSpecks[i];
+      sp.angle += sp.speed * dt * (STATE.fever ? 2.2 : 1.0);
+      const stretchBias = STATE.dragging ? STATE.pullProgress * 26 : 0;
+      const px = cx + Math.cos(sp.angle) * ORB_R * sp.dist + Math.cos(STATE.pullAngle) * stretchBias * sp.dist;
+      const py = cy + Math.sin(sp.angle) * ORB_R * sp.dist + Math.sin(STATE.pullAngle) * stretchBias * sp.dist;
+      if (sp.isBubble) {
+        ctx.strokeStyle = `rgba(255, 255, 255, ${sp.alpha * 0.72})`;
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.arc(px, py, sp.size * 1.25, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = `rgba(255, 255, 255, ${sp.alpha * 0.85})`;
+        ctx.beginPath();
+        ctx.arc(px - sp.size * 0.35, py - sp.size * 0.35, sp.size * 0.35, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = `rgba(255, 255, 255, ${sp.alpha})`;
+        ctx.beginPath();
+        ctx.arc(px, py, sp.size * 0.75, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+
+    // Layer 5: Opposing bottom-right refractive bounce light + curved internal optical caustic arc
+    const bounceGrad = ctx.createRadialGradient(
+      cx + ORB_R * 0.44, cy + ORB_R * 0.48, 4,
+      cx + ORB_R * 0.36, cy + ORB_R * 0.42, ORB_R * 0.78
+    );
+    bounceGrad.addColorStop(0, mat.caustic);
+    bounceGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.globalAlpha = 0.72;
+    ctx.fillStyle = bounceGrad;
+    ctx.fillRect(cx - ORB_R * 1.4, cy - ORB_R * 1.4, ORB_R * 2.8, ORB_R * 2.8);
+
+    // Soft feathered optical caustic light hugging lower-right interior wall
+    ctx.strokeStyle = mat.rim;
+    ctx.shadowColor = mat.rim;
+    ctx.shadowBlur = 16;
+    ctx.globalAlpha = 0.38;
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(cx, cy, ORB_R * 0.89, 0.28, 1.34);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.restore();
+
+    // Layer 5.5: Deep inner edge occlusion vignette (gives lush 3D jelly thickness)
+    const occGrad = ctx.createRadialGradient(cx, cy, ORB_R * 0.56, cx, cy, ORB_R * 1.06);
+    occGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    occGrad.addColorStop(0.75, 'rgba(6, 10, 18, 0.14)');
+    occGrad.addColorStop(1, 'rgba(4, 8, 16, 0.42)');
+    ctx.fillStyle = occGrad;
+    ctx.fillRect(cx - ORB_R * 1.6, cy - ORB_R * 1.6, ORB_R * 3.2, ORB_R * 3.2);
+
+    // Layer 6: Sculpted glossy liquid-glass crescent specular highlight (top-left)
+    ctx.save();
+    ctx.translate(cx - ORB_R * (0.31 - STATE.lightOffsetX * 0.45), cy - ORB_R * (0.36 - STATE.lightOffsetY * 0.45));
+    ctx.rotate(-0.62);
+    const specGrad = ctx.createLinearGradient(0, -ORB_R * 0.22, 0, ORB_R * 0.24);
+    specGrad.addColorStop(0, 'rgba(255, 255, 255, 0.86)');
+    specGrad.addColorStop(0.42, 'rgba(255, 255, 255, 0.28)');
+    specGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = specGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, ORB_R * 0.37, ORB_R * 0.155, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Inner razor-sharp studio softbox catch-light
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.62)';
+    ctx.beginPath();
+    ctx.ellipse(-ORB_R * 0.04, -ORB_R * 0.045, ORB_R * 0.21, ORB_R * 0.055, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Secondary crisp pinpoint reflection
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.beginPath();
+    ctx.ellipse(ORB_R * 0.48, ORB_R * 0.04, ORB_R * 0.055, ORB_R * 0.028, 0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Layer 7: Secret prismatic sheen if Secret Mythic orb is active
+    if (mat.isSecret) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const pGrad = ctx.createLinearGradient(cx - ORB_R, cy - ORB_R, cx + ORB_R, cy + ORB_R);
+      pGrad.addColorStop(0, 'rgba(130, 238, 255, 0.36)');
+      pGrad.addColorStop(0.5, 'rgba(218, 166, 255, 0.34)');
+      pGrad.addColorStop(1, 'rgba(255, 232, 168, 0.34)');
+      ctx.fillStyle = pGrad;
+      ctx.fillRect(cx - ORB_R * 2, cy - ORB_R * 2, ORB_R * 4, ORB_R * 4);
+      ctx.restore();
+    }
+
+    ctx.restore(); // end softbody clip
+
+    // Crisp Fresnel Rim Stroke around softbody perimeter
+    ctx.save();
+    traceClosedSpline(pts);
+    const rimGrad = ctx.createLinearGradient(cx - ORB_R, cy - ORB_R, cx + ORB_R, cy + ORB_R);
+    rimGrad.addColorStop(0, mat.rim);
+    rimGrad.addColorStop(0.45, 'rgba(255, 255, 255, 0.14)');
+    rimGrad.addColorStop(1, mat.caustic);
+    ctx.strokeStyle = rimGrad;
+    ctx.lineWidth = STATE.fever ? 2.3 : 1.65;
+    ctx.stroke();
+    ctx.restore();
+
+    // 2F. Orbiting Chain Reaction Satellites (when current orb is a Resonance Core)
+    if (STATE.satellites.length > 0) {
+      for (const sat of STATE.satellites) {
+        sat.angle += sat.speed * dt;
+        const ox = ORB_CX + Math.cos(sat.angle) * sat.orbitR;
+        const oy = ORB_CY + floatY * 0.5 + Math.sin(sat.angle) * sat.orbitR;
+        const sg = ctx.createRadialGradient(ox - sat.r * 0.3, oy - sat.r * 0.3, 1, ox, oy, sat.r);
+        sg.addColorStop(0, '#FFFFFF');
+        sg.addColorStop(0.45, mat.stops[1]);
+        sg.addColorStop(1, mat.stops[2]);
+        ctx.save();
+        ctx.fillStyle = sg;
+        ctx.shadowColor = mat.glow;
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.arc(ox, oy, sat.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    /* ---------- DEPTH LAYER 3: SHOCKWAVES, DEPTH-OF-FIELD DROPLETS & FLOAT TEXT ---------- */
+    for (let i = rings.length - 1; i >= 0; i--) {
+      const rg = rings[i];
+      rg.r += (rg.maxR - rg.r) * Math.min(1, dt * 8.5);
+      rg.alpha -= dt * 1.85;
+      if (rg.alpha <= 0.01) {
+        rings.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = rg.alpha;
+      ctx.strokeStyle = rg.color;
+      ctx.lineWidth = rg.lineW;
+      ctx.beginPath();
+      ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= Math.pow(0.24, dt);
+      p.vy = p.vy * Math.pow(0.28, dt) + 120 * dt;
+      p.life -= p.decay * dt;
+      if (p.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, p.life * 1.15);
+      if (p.depth === 'fg') {
+        // Foreground bokeh soft-blur droplet
+        const fgG = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+        fgG.addColorStop(0, p.color);
+        fgG.addColorStop(0.55, p.color);
+        fgG.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = fgG;
+        ctx.globalAlpha = p.life * 0.55;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * (0.45 + p.life * 0.55), 0, Math.PI * 2);
+        ctx.fill();
+        if (p.depth === 'mid' && p.r > 4) {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+          ctx.beginPath();
+          ctx.arc(p.x - p.r * 0.25, p.y - p.r * 0.25, p.r * 0.24, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
+    // Floating score typography
+    for (let i = floatTexts.length - 1; i >= 0; i--) {
+      const ft = floatTexts[i];
+      ft.age += dt;
+      ft.y += ft.vy * dt;
+      ft.vy *= Math.pow(0.18, dt);
+      if (ft.age >= ft.life) {
+        floatTexts.splice(i, 1);
+        continue;
+      }
+      const prog = ft.age / ft.life;
+      // Spring pop-in scale
+      const popScale = prog < 0.14 ? (0.68 + (prog / 0.14) * 0.44) : (prog < 0.28 ? (1.12 - ((prog - 0.14) / 0.14) * 0.12) : 1.0);
+      const alpha = prog > 0.65 ? Math.max(0, 1 - (prog - 0.65) / 0.35) : 1;
+
+      ctx.save();
+      ctx.translate(ft.x, ft.y);
+      ctx.scale(popScale, popScale);
+      ctx.globalAlpha = alpha;
+      ctx.textAlign = 'center';
+      ctx.font = `${ft.big ? '800 28px' : '700 22px'} -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif`;
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+      ctx.shadowBlur = 12;
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, 0, 0);
+      if (ft.sub) {
+        ctx.font = '600 12px -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.fillText(ft.sub, 0, 18);
+      }
+      ctx.restore();
+    }
+
+    // Screen-wide subtle flash (Legendary / Rare)
+    if (STATE.flashAlpha > 0.005) {
+      ctx.save();
+      ctx.globalAlpha = STATE.flashAlpha;
+      ctx.fillStyle = STATE.flashColor;
+      ctx.fillRect(-16, -16, W + 32, H + 32);
+      ctx.restore();
+      STATE.flashAlpha *= Math.pow(0.015, dt);
+    }
+
+    // Full-screen Prismatic Dispersion Sweep (Hidden Mythic Egg!)
+    if (STATE.prismSweep > 0.01) {
+      ctx.save();
+      const ySweep = (1 - STATE.prismSweep) * (H + 220) - 110;
+      const pg = ctx.createLinearGradient(0, ySweep - 90, W, ySweep + 90);
+      pg.addColorStop(0, 'rgba(130, 238, 255, 0)');
+      pg.addColorStop(0.28, 'rgba(130, 238, 255, 0.42)');
+      pg.addColorStop(0.5, 'rgba(255, 255, 255, 0.56)');
+      pg.addColorStop(0.72, 'rgba(218, 162, 255, 0.42)');
+      pg.addColorStop(1, 'rgba(255, 230, 160, 0)');
+      ctx.globalCompositeOperation = 'screen';
+      ctx.fillStyle = pg;
+      ctx.fillRect(0, ySweep - 110, W, 220);
+      ctx.restore();
+      STATE.prismSweep = Math.max(0, STATE.prismSweep - dt * 1.1);
+    }
+
+    ctx.restore();
+  }
+
+  /* ============================================================
+     18. MAIN 60FPS PHYSICS & GAME LOOP
+     ============================================================ */
+  let lastTs = performance.now();
+
+  function tick(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+    lastTs = now;
+    STATE.nowSec += dt;
+
+    // Spring softbody integration (damped harmonic + neighbor coupling)
+    const stiffness = 135;
+    const damping = 9.2;
+    const coupling = 48;
+    for (let i = 0; i < N; i++) {
+      const prev = softR[(i - 1 + N) % N];
+      const next = softR[(i + 1) % N];
+      const force = -stiffness * softR[i] + coupling * (prev + next - 2 * softR[i]) - damping * softV[i];
+      softV[i] += force * dt;
+    }
+    for (let i = 0; i < N; i++) {
+      softR[i] += softV[i] * dt;
+    }
+
+    // Overall orb spring scale (for juicy pop & recoil)
+    const scaleForce = (1 - STATE.orbScale) * 180 - STATE.orbScaleVel * 11.5;
+    STATE.orbScaleVel += scaleForce * dt;
+    STATE.orbScale += STATE.orbScaleVel * dt;
+
+    // Smooth rolling HUD score
+    if (STATE.displayScore !== STATE.score) {
+      const diff = STATE.score - STATE.displayScore;
+      STATE.displayScore += Math.abs(diff) < 2 ? diff : diff * Math.min(1, dt * 18);
+      dom.scoreVal.textContent = Math.round(STATE.displayScore).toLocaleString();
+    }
+
+    if (STATE.phase === 'playing') {
+      STATE.elapsed += dt;
+      STATE.timeLeft = Math.max(0, STATE.timeLeft - dt);
+      if (STATE.chainCooldown > 0) STATE.chainCooldown = Math.max(0, STATE.chainCooldown - dt);
+
+      // Timer HUD & Last-5s Heartbeat Rush
+      dom.timerVal.textContent = STATE.timeLeft.toFixed(1);
+      const isUrgent = STATE.timeLeft <= CONFIG.URGENT_SECONDS && STATE.timeLeft > 0;
+      dom.timerPill.classList.toggle('urgent', isUrgent);
+      dom.urgencyVignette.classList.toggle('active', isUrgent);
+      if (isUrgent) {
+        const ceilSec = Math.ceil(STATE.timeLeft);
+        if (ceilSec < STATE.lastUrgentSec && ceilSec >= 1) {
+          STATE.lastUrgentSec = ceilSec;
+          AUDIO.playHeartbeat();
+          haptic('light');
+          dom.timerPill.classList.remove('heartbeat');
+          void dom.timerPill.offsetWidth;
+          dom.timerPill.classList.add('heartbeat');
+          setTimeout(() => dom.timerPill.classList.remove('heartbeat'), 240);
+        }
+      }
+
+      // Combo timer decay (freezes decay gently while actively pulling past 14%)
+      if (STATE.combo > 0) {
+        const decayRate = (STATE.dragging && STATE.pullProgress > 0.14) ? 0.22 : 1.0;
+        STATE.comboTimer -= dt * decayRate;
+        const pct = Math.max(0, Math.min(1, STATE.comboTimer / getComboTimeout()));
+        dom.comboBarFill.style.transform = `scaleX(${pct})`;
+        if (STATE.comboTimer <= 0) {
+          breakCombo();
+        }
+      }
+
+      // Active Greedy Gamble countdown
+      if (STATE.gambleActive) {
+        STATE.gambleTimer -= dt;
+        dom.gambleBanner.textContent = `⚡ 狂冲 2× · 还需 ${STATE.gambleSnapsNeeded} 连 · ${Math.max(0, STATE.gambleTimer).toFixed(1)}s`;
+        if (STATE.gambleTimer <= 0) {
+          STATE.gambleActive = false;
+          dom.gambleBanner.classList.remove('show');
+          addFloatText(ORB_CX, ORB_CY - ORB_R * 0.75, '狂冲超时', '本轮未凑齐3连', 'rgba(255,220,175,0.9)', false);
+          updateComboHUD(false);
+        }
+      }
+
+      // Trigger Greedy Gamble once per round between 13s and 16s elapsed
+      if (
+        !STATE.gambleTriggered &&
+        STATE.timeLeft > 8.5 &&
+        ((STATE.elapsed >= CONFIG.GAMBLE_MIN_ELAPSED && STATE.snaps >= 2) || STATE.elapsed >= CONFIG.GAMBLE_MAX_ELAPSED)
+      ) {
+        openGreedyGamble();
+      }
+
+      // Round end -> Revive hook (once) -> Settlement Poster
+      if (STATE.timeLeft <= 0) {
+        dom.timerVal.textContent = '0.0';
+        if (!STATE.reviveUsed) {
+          openReviveModal();
+        } else {
+          finishRound();
+        }
+      }
+    } else if (STATE.phase === 'revive') {
+      STATE.reviveCountdown = Math.max(0, STATE.reviveCountdown - dt);
+      const frac = STATE.reviveCountdown / CONFIG.REVIVE_COUNTDOWN;
+      dom.reviveArc.style.strokeDashoffset = String(226.19 * (1 - frac));
+      dom.reviveCount.textContent = String(Math.max(1, Math.ceil(STATE.reviveCountdown)));
+      if (STATE.reviveCountdown <= 0) {
+        finishRound();
+      }
+    }
+
+    render(dt);
+    requestAnimationFrame(tick);
+  }
+
+  /* ============================================================
+     19. READ-ONLY INSPECTION HOOK (For Automated QA Verification)
+     ============================================================ */
+  window.__NEBULA_STATE__ = () => ({
+    phase: STATE.phase,
+    timeLeft: Number(STATE.timeLeft.toFixed(2)),
+    elapsed: Number(STATE.elapsed.toFixed(2)),
+    score: STATE.score,
+    combo: STATE.combo,
+    maxCombo: STATE.maxCombo,
+    fever: STATE.fever,
+    snaps: STATE.snaps,
+    rareHits: STATE.rareHits,
+    legendaryHits: STATE.legendaryHits,
+    critHits: STATE.critHits,
+    chainHits: STATE.chainHits,
+    secretHit: STATE.secretHit,
+    gambleTriggered: STATE.gambleTriggered,
+    gambleActive: STATE.gambleActive,
+    gambleWon: STATE.gambleWon,
+    reviveUsed: STATE.reviveUsed,
+    currentMat: STATE.currentMat.name,
+    nextMat: STATE.nextMat.name,
+    stretchThreshold: Number(getStretchThreshold().toFixed(1)),
+    ddaOffset: Number(STATE.ddaOffset.toFixed(2)),
+    audioUnlocked: AUDIO.unlocked,
+    audioMuted: AUDIO.muted,
+    audioPitchIndex: AUDIO.lastPitchIndex,
+    bestScore: SAVE.bestScore,
+    unlockedCount: SAVE.unlocked.length,
+    ghostTarget: STATE.ghostTarget,
+    friendBeat: FRIEND_BEAT,
+    shareText: currentShareText,
+    orbCenter: { x: ORB_CX, y: ORB_CY, r: ORB_R }
+  });
+
+  // Boot directly into frame-0 live playable state!
+  resetRound();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
