@@ -1,0 +1,1548 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="theme-color" content="#0B0E16" />
+<link rel="icon" type="image/webp" href="./cover.webp" />
+<title>星云捏捏 · Nebula Gel</title>
+<style>
+  :root {
+    --bg-deep: #0B0E16;
+    --glass-solid: rgba(24, 29, 44, 0.88);
+    --glass-solid-deep: rgba(18, 22, 34, 0.94);
+    --glass-bg: rgba(255, 255, 255, 0.09);
+    --glass-bg-strong: rgba(22, 26, 38, 0.78);
+    --glass-border: rgba(255, 255, 255, 0.16);
+    --glass-highlight: rgba(255, 255, 255, 0.24);
+    --text-primary: rgba(255, 255, 255, 0.96);
+    --text-secondary: rgba(235, 240, 252, 0.68);
+    --text-tertiary: rgba(215, 224, 245, 0.46);
+    --accent: #7CE2FF;
+    --gold-grad: linear-gradient(135deg, #FFF5D6 0%, #E7C37E 38%, #C49648 70%, #F7E0A8 100%);
+    --coral: #FF5E6C;
+    --spring: cubic-bezier(0.22, 1.35, 0.36, 1);
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --app-height: 100vh;
+    --safe-top: var(--safe-area-inset-top, 0px);
+    --safe-bottom: var(--safe-area-inset-bottom, 0px);
+    --safe-left: var(--safe-area-inset-left, 0px);
+    --safe-right: var(--safe-area-inset-right, 0px);
+    --hud-top-y: calc(var(--safe-top) + 10px);
+    --hud-right-pad: calc(var(--safe-right) + 14px);
+    --hud-sub-y: calc(var(--safe-top) + 66px);
+  }
+
+  @supports (padding-top: env(safe-area-inset-top, 0px)) {
+    :root {
+      --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+      --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+      --safe-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+      --safe-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+    }
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    height: 100vh;
+    height: var(--app-height, 100vh);
+    overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: none;
+    background: #0B0E16;
+    background: radial-gradient(circle at 30% 20%, #1A2032 0%, #101420 50%, #080A11 100%);
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+    -webkit-font-feature-settings: "tnum" 1;
+    font-feature-settings: "tnum" 1;
+  }
+
+  #stage-wrap {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  #game-canvas {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+  }
+
+  /* Static First-Paint Placeholder (visible immediately before JS initializes) */
+  #boot-placeholder {
+    position: absolute;
+    top: 52%;
+    left: 50%;
+    width: 224px;
+    height: 224px;
+    margin-left: -112px;
+    margin-top: -112px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 28%, #EAF6FF 0%, #8CCAE6 38%, #476B90 74%, #1C2E48 100%);
+    box-shadow: 0 24px 64px rgba(124, 212, 255, 0.24), inset 0 1px 2px rgba(255, 255, 255, 0.72);
+    pointer-events: none;
+    z-index: 2;
+    transition: opacity 0.25s ease-out;
+  }
+  #boot-placeholder.ready {
+    opacity: 0;
+    visibility: hidden;
+  }
+  #boot-fallback-msg {
+    position: absolute;
+    left: 24px;
+    right: 24px;
+    top: 52%;
+    margin-top: 136px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--text-secondary);
+    z-index: 2;
+    pointer-events: none;
+  }
+  #boot-fallback-msg.ready {
+    display: none;
+  }
+
+  /* Urgency Vignette (Last 5 seconds) */
+  #urgency-vignette {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(circle at 50% 50%, transparent 52%, rgba(255, 78, 98, 0.28) 100%);
+    transition: opacity 0.25s var(--ease-out);
+    z-index: 4;
+  }
+  #urgency-vignette.active {
+    opacity: 1;
+    animation: vignettePulse 1s ease-in-out infinite;
+  }
+  @keyframes vignettePulse {
+    0%, 100% { opacity: 0.42; }
+    35% { opacity: 0.95; }
+  }
+
+  /* Fever Aurora Shimmer */
+  #fever-aura {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    pointer-events: none;
+    opacity: 0;
+    box-shadow: inset 0 0 64px rgba(130, 224, 255, 0.34), inset 0 0 110px rgba(192, 138, 255, 0.22);
+    transition: opacity 0.35s var(--ease-out);
+    z-index: 3;
+  }
+  #fever-aura.active {
+    opacity: 1;
+    animation: feverBreath 1.4s ease-in-out infinite;
+  }
+  @keyframes feverBreath {
+    0%, 100% { opacity: 0.65; }
+    50% { opacity: 1; }
+  }
+
+  /* Frosted Glass Surface (Chrome 61 solid-translucent baseline + @supports blur enhancement) */
+  .ng-glass {
+    background: var(--glass-solid);
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px 0 var(--glass-highlight), 0 10px 30px rgba(0, 0, 0, 0.28);
+  }
+  .ng-glass-deep {
+    background: var(--glass-solid-deep);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 20px 56px rgba(0, 0, 0, 0.52);
+  }
+  @supports ((-webkit-backdrop-filter: blur(12px)) or (backdrop-filter: blur(12px))) {
+    .ng-glass {
+      background: var(--glass-bg);
+      -webkit-backdrop-filter: blur(22px) saturate(165%);
+      backdrop-filter: blur(22px) saturate(165%);
+    }
+    .ng-glass-deep {
+      background: var(--glass-bg-strong);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      backdrop-filter: blur(28px) saturate(180%);
+    }
+  }
+
+  /* Top Persistent HUD (Right slot stays 100% clear for Xiaohongshu native capsule) */
+  #hud-top {
+    position: fixed;
+    top: 10px;
+    top: var(--hud-top-y);
+    left: 14px;
+    left: calc(var(--safe-left) + 14px);
+    right: 14px;
+    right: var(--hud-right-pad);
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    grid-gap: 8px;
+    gap: 8px;
+    align-items: center;
+    z-index: 12;
+    pointer-events: none;
+  }
+
+  .hud-score-pill {
+    justify-self: start;
+    display: inline-flex;
+    flex-direction: column;
+    padding: 5px 11px 6px;
+    border-radius: 16px;
+    min-width: 84px;
+    max-width: 124px;
+    transition: transform 0.28s var(--spring);
+  }
+  .hud-score-pill.bump {
+    transform: scale(1.07);
+  }
+  .hud-score-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .hud-score-top > * + * {
+    margin-left: 5px;
+  }
+  .hud-label {
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--text-tertiary);
+    text-transform: uppercase;
+    line-height: 1.1;
+  }
+  .hud-score-row {
+    display: flex;
+    align-items: baseline;
+    margin-top: 1px;
+  }
+  #hud-score {
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    color: var(--text-primary);
+  }
+  #hud-mult {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.12);
+    color: var(--accent);
+    opacity: 0;
+    transform: scale(0.8);
+    transition: opacity 0.2s var(--ease-out), transform 0.28s var(--spring), background 0.25s;
+  }
+  #hud-mult.show {
+    opacity: 1;
+    transform: scale(1);
+  }
+  #hud-mult.fever {
+    background: linear-gradient(135deg, rgba(132, 232, 255, 0.34), rgba(214, 152, 255, 0.36));
+    color: #FFFFFF;
+  }
+  #hud-mult.gamble {
+    background: linear-gradient(135deg, rgba(255, 224, 148, 0.38), rgba(218, 162, 68, 0.44));
+    color: #FFF4D4;
+  }
+
+  .hud-timer-pill {
+    justify-self: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 7px 13px;
+    border-radius: 999px;
+    min-width: 78px;
+    transition: transform 0.25s var(--spring), border-color 0.25s, background 0.25s;
+  }
+  .hud-timer-pill > * + * {
+    margin-left: 4px;
+  }
+  .hud-timer-pill.urgent {
+    border-color: rgba(255, 94, 108, 0.56);
+    background: rgba(255, 68, 88, 0.24);
+  }
+  .hud-timer-pill.heartbeat {
+    transform: scale(1.2);
+  }
+  #hud-timer {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    color: var(--text-primary);
+    transition: color 0.2s;
+  }
+  .hud-timer-pill.urgent #hud-timer {
+    color: #FF8E98;
+  }
+  .timer-unit {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-tertiary);
+    margin-top: 3px;
+  }
+
+  /* Reserved empty spacer on top-right so Xiaohongshu native capsule never overlaps HUD */
+  .hud-capsule-spacer {
+    justify-self: end;
+    min-width: 76px;
+    height: 32px;
+    pointer-events: none;
+  }
+
+  .ng-icon-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-primary);
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    flex-shrink: 0;
+    transition: transform 0.22s var(--spring), opacity 0.2s;
+    outline: none;
+  }
+  .ng-icon-btn:focus {
+    box-shadow: 0 0 0 2px rgba(124, 226, 255, 0.65);
+  }
+  .ng-icon-btn:active {
+    transform: scale(0.92);
+  }
+  .ng-icon-btn.muted {
+    color: var(--text-tertiary);
+  }
+  .ng-icon-btn svg {
+    width: 16px;
+    height: 16px;
+    display: block;
+  }
+
+  /* Combo & Dynamic Island Strip */
+  #hud-sub {
+    position: fixed;
+    top: 66px;
+    top: var(--hud-sub-y);
+    left: 20px;
+    right: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    z-index: 11;
+    pointer-events: none;
+  }
+  #hud-sub > * + * {
+    margin-top: 7px;
+  }
+
+  #combo-cluster {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    opacity: 0;
+    transform: translateY(-6px) scale(0.88);
+    transition: opacity 0.22s var(--ease-out), transform 0.34s var(--spring);
+  }
+  #combo-cluster.active {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  #combo-cluster.pop {
+    transform: translateY(0) scale(1.12);
+  }
+  .combo-line {
+    display: flex;
+    align-items: baseline;
+  }
+  .combo-line > * + * {
+    margin-left: 7px;
+  }
+  #combo-num {
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    color: #FFFFFF;
+  }
+  @supports ((-webkit-background-clip: text) or (background-clip: text)) {
+    #combo-num {
+      background: linear-gradient(180deg, #FFFFFF 15%, rgba(212, 232, 255, 0.78) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    #combo-cluster.fever #combo-num {
+      background: linear-gradient(135deg, #FFFFFF 0%, #99ECFF 48%, #E0B3FF 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+  }
+  #combo-tag {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+  }
+  #combo-cluster.fever #combo-tag {
+    color: #A8F0FF;
+  }
+  .combo-bar-track {
+    width: 112px;
+    height: 3.5px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+    margin-top: 5px;
+  }
+  #combo-bar-fill {
+    width: 100%;
+    height: 100%;
+    border-radius: 99px;
+    transform-origin: left center;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.65), var(--accent));
+  }
+  #combo-cluster.fever #combo-bar-fill {
+    background: linear-gradient(90deg, #7FE6FF, #D6A2FF, #FFE39E);
+  }
+  #combo-near-hint {
+    margin-top: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: rgba(255, 234, 174, 0.92);
+    opacity: 0;
+    transform: translateY(-2px);
+    transition: opacity 0.2s, transform 0.25s var(--spring);
+  }
+  #combo-near-hint.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  #island-toast {
+    display: inline-flex;
+    align-items: center;
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+    opacity: 0;
+    transform: translateY(-10px) scale(0.84);
+    transition: opacity 0.24s var(--ease-out), transform 0.4s var(--spring);
+    max-width: calc(100vw - 44px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #island-toast > * + * {
+    margin-left: 8px;
+  }
+  #island-toast.show {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  #island-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+    box-shadow: 0 0 10px var(--accent);
+  }
+
+  #gamble-banner {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #FFF4D6;
+    border: 1px solid rgba(244, 206, 126, 0.48);
+    background: rgba(140, 102, 34, 0.78);
+    opacity: 0;
+    transform: scale(0.86);
+    pointer-events: none;
+    transition: opacity 0.22s, transform 0.34s var(--spring);
+  }
+  #gamble-banner.show {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  /* Ghost Record Vertical Ruler */
+  #ghost-rail {
+    position: fixed;
+    right: 10px;
+    right: calc(var(--safe-right) + 10px);
+    top: 34%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    z-index: 10;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.35s var(--ease-out);
+  }
+  #ghost-rail > * + * {
+    margin-top: 6px;
+  }
+  #ghost-rail.show {
+    opacity: 1;
+  }
+  .ghost-track-wrap {
+    position: relative;
+    width: 6px;
+    height: 148px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  #ghost-fill {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 0%;
+    border-radius: 99px;
+    background: linear-gradient(180deg, #98EEFF 0%, rgba(124, 226, 255, 0.38) 100%);
+    transition: height 0.22s var(--ease-out);
+  }
+  #ghost-rail.passed #ghost-fill {
+    background: var(--gold-grad);
+  }
+  .ghost-target-tick {
+    position: absolute;
+    top: 16%;
+    right: -4px;
+    width: 14px;
+    height: 2px;
+    border-radius: 2px;
+    background: rgba(255, 232, 172, 0.92);
+    box-shadow: 0 0 8px rgba(255, 224, 148, 0.7);
+  }
+  #ghost-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    padding: 4px 8px;
+    border-radius: 10px;
+    text-align: right;
+    line-height: 1.25;
+    max-width: 96px;
+  }
+  #ghost-rail.near #ghost-label,
+  #ghost-rail.passed #ghost-label {
+    color: #FFE8AE;
+    border-color: rgba(255, 224, 148, 0.45);
+  }
+
+  /* Bottom Bar: Whisper Cue + Next Hook + Quick XHS Dock */
+  #hud-bottom {
+    position: fixed;
+    bottom: 16px;
+    bottom: calc(var(--safe-bottom) + 16px);
+    left: 14px;
+    right: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    z-index: 10;
+    pointer-events: none;
+  }
+  #hud-bottom > * + * {
+    margin-top: 9px;
+  }
+
+  #whisper-cue {
+    display: inline-flex;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: rgba(235, 242, 255, 0.74);
+    opacity: 1;
+    transition: opacity 0.45s var(--ease-out), transform 0.45s var(--ease-out);
+  }
+  #whisper-cue > * + * {
+    margin-left: 8px;
+  }
+  #whisper-cue.hidden {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  .cue-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 12px var(--accent);
+    animation: cueSlide 1.9s ease-in-out infinite;
+  }
+  @keyframes cueSlide {
+    0%, 100% { transform: translateX(-5px) scale(0.9); opacity: 0.55; }
+    50% { transform: translateX(7px) scale(1.15); opacity: 1; }
+  }
+
+  .bottom-row {
+    width: 100%;
+    max-width: 396px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .bottom-row > * + * {
+    margin-left: 8px;
+  }
+
+  #next-hook-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 7px 13px 7px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+    transition: transform 0.34s var(--spring), border-color 0.25s;
+  }
+  #next-hook-pill > * + * {
+    margin-left: 8px;
+  }
+  #next-hook-pill.rare { border-color: rgba(154, 214, 255, 0.36); }
+  #next-hook-pill.legendary { border-color: rgba(244, 206, 126, 0.52); }
+  #next-hook-pill.chain { border-color: rgba(164, 242, 255, 0.54); }
+  #next-hook-orb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    box-shadow: inset 2px 2px 4px rgba(255,255,255,0.55), inset -2px -3px 5px rgba(0,0,0,0.45);
+  }
+  #next-hook-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #next-hook-text strong {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  .quick-dock {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    pointer-events: auto;
+  }
+  .quick-dock > * + * {
+    margin-left: 6px;
+  }
+  .ng-mini-pill {
+    height: 34px;
+    padding: 0 11px;
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    outline: none;
+    transition: transform 0.22s var(--spring);
+  }
+  .ng-mini-pill:active {
+    transform: scale(0.94);
+  }
+  .ng-mini-pill.gold-tint {
+    border-color: rgba(244, 206, 126, 0.42);
+    color: #F8DF9F;
+  }
+
+  /* Overlay Modals */
+  .modal-layer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-top: 16px;
+    padding-top: calc(var(--safe-top) + 16px);
+    padding-right: 16px;
+    padding-left: 16px;
+    padding-bottom: 18px;
+    padding-bottom: calc(var(--safe-bottom) + 18px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.28s var(--ease-out);
+  }
+  .modal-layer.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .modal-layer.center {
+    align-items: center;
+    background: rgba(7, 9, 15, 0.72);
+  }
+  @supports ((-webkit-backdrop-filter: blur(8px)) or (backdrop-filter: blur(8px))) {
+    .modal-layer.center {
+      background: rgba(7, 9, 15, 0.56);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+    }
+  }
+
+  .sheet-card {
+    width: 100%;
+    max-width: 400px;
+    border-radius: 28px;
+    padding: 20px 18px 18px;
+    transform: translateY(28px) scale(0.94);
+    transition: transform 0.42s var(--spring);
+  }
+  .modal-layer.open .sheet-card {
+    transform: translateY(0) scale(1);
+  }
+
+  .sheet-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #F6D893;
+  }
+  .sheet-title {
+    margin-top: 6px;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+  .sheet-desc {
+    margin-top: 6px;
+    font-size: 13px;
+    line-height: 1.48;
+    color: var(--text-secondary);
+  }
+
+  .choice-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-gap: 10px;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .ng-btn {
+    border: none;
+    outline: none;
+    cursor: pointer;
+    font-family: inherit;
+    border-radius: 18px;
+    min-height: 52px;
+    padding: 10px 12px;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.22s var(--spring), opacity 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .ng-btn:focus {
+    box-shadow: 0 0 0 2px rgba(124, 226, 255, 0.72);
+  }
+  .ng-btn:active {
+    transform: scale(0.96);
+  }
+  .ng-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .btn-main-text {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+  }
+  .btn-sub-text {
+    margin-top: 2px;
+    font-size: 10.5px;
+    font-weight: 500;
+    opacity: 0.78;
+    line-height: 1.2;
+  }
+
+  .ng-btn-safe {
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: var(--text-primary);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  }
+  .ng-btn-gold {
+    background: var(--gold-grad);
+    color: #1A140A;
+    box-shadow: 0 10px 26px rgba(212, 168, 78, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  }
+  .ng-btn-primary {
+    width: 100%;
+    min-height: 54px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #F5FAFF 0%, #D9EEFF 52%, #BFE4FF 100%);
+    color: #0B111C;
+    box-shadow: 0 12px 32px rgba(140, 212, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+  .ng-btn-xhs {
+    min-height: 46px;
+    border-radius: 15px;
+    padding: 8px 6px;
+    background: rgba(255, 255, 255, 0.11);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: var(--text-primary);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  }
+  .ng-btn-xhs.highlight {
+    background: linear-gradient(135deg, rgba(255, 76, 108, 0.32), rgba(255, 118, 144, 0.22));
+    border-color: rgba(255, 132, 154, 0.45);
+    color: #FFF2F5;
+  }
+  .ng-btn-secondary {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: var(--text-primary);
+    min-height: 42px;
+    border-radius: 14px;
+    padding: 7px 10px;
+  }
+
+  /* Revive Ring Modal */
+  #revive-modal .sheet-card {
+    text-align: center;
+    padding: 24px 20px 20px;
+  }
+  .revive-ring-wrap {
+    position: relative;
+    width: 82px;
+    height: 82px;
+    margin: 0 auto 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .revive-ring-wrap svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 82px;
+    height: 82px;
+    transform: rotate(-90deg);
+  }
+  #revive-count {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: #FFFFFF;
+  }
+  .revive-skip {
+    margin-top: 10px;
+    background: none;
+    border: none;
+    color: var(--text-tertiary);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 8px 16px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  /* Settlement Poster Modal (flex-start + margin:auto prevents Chrome 61 top-clip on short screens) */
+  #poster-modal {
+    align-items: flex-start;
+    background: radial-gradient(circle at 50% 18%, rgba(28, 38, 60, 0.94) 0%, rgba(9, 11, 18, 0.98) 72%);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+  @supports ((-webkit-backdrop-filter: blur(12px)) or (backdrop-filter: blur(12px))) {
+    #poster-modal {
+      background: radial-gradient(circle at 50% 18%, rgba(28, 38, 60, 0.84) 0%, rgba(9, 11, 18, 0.92) 72%);
+      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(18px);
+    }
+  }
+  #poster-shell {
+    width: 100%;
+    max-width: 392px;
+    margin: auto 0;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  #poster-shell > * + * {
+    margin-top: 10px;
+  }
+
+  #poster-card {
+    position: relative;
+    border-radius: 28px;
+    padding: 18px 16px 16px;
+    overflow: hidden;
+    background: linear-gradient(165deg, rgba(32, 39, 58, 0.92) 0%, rgba(16, 20, 31, 0.96) 55%, rgba(12, 15, 24, 0.98) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 26px 70px rgba(0, 0, 0, 0.62);
+  }
+  #poster-card::before {
+    content: "";
+    position: absolute;
+    top: -70px;
+    left: -50px;
+    width: 240px;
+    height: 240px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--poster-glow, rgba(124, 226, 255, 0.24)) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .poster-head {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .poster-brand {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--text-tertiary);
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .poster-badges {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .poster-badges > * {
+    margin-left: 5px;
+    margin-bottom: 3px;
+  }
+  .pill-badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 99px;
+  }
+  .pill-record {
+    background: var(--gold-grad);
+    color: #1D1508;
+  }
+  .pill-daily {
+    background: rgba(130, 224, 255, 0.2);
+    border: 1px solid rgba(130, 224, 255, 0.42);
+    color: #C7F4FF;
+  }
+  .pill-secret {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.24), rgba(190, 152, 255, 0.3), rgba(124, 232, 255, 0.28));
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    color: #FFFFFF;
+  }
+
+  .poster-score-block {
+    position: relative;
+    z-index: 1;
+    margin-top: 10px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+  #poster-score {
+    font-size: 44px;
+    font-weight: 800;
+    letter-spacing: -0.045em;
+    line-height: 0.96;
+    color: #FFFFFF;
+  }
+  .poster-rank-wrap {
+    text-align: right;
+  }
+  #poster-rank {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+  #poster-record-delta {
+    margin-top: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #F6D893;
+  }
+
+  .poster-stats {
+    position: relative;
+    z-index: 1;
+    margin-top: 12px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-gap: 7px;
+    gap: 7px;
+  }
+  .stat-box {
+    padding: 8px 9px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+  }
+  .stat-k {
+    font-size: 10px;
+    color: var(--text-tertiary);
+    font-weight: 600;
+  }
+  .stat-v {
+    margin-top: 2px;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .poster-section {
+    position: relative;
+    z-index: 1;
+    margin-top: 11px;
+  }
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-bottom: 7px;
+  }
+  .section-head strong {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+  #codex-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    grid-gap: 6px;
+    gap: 6px;
+  }
+  .codex-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 6px 3px 5px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    position: relative;
+  }
+  .codex-cell.new-unlock {
+    border-color: rgba(247, 212, 134, 0.56);
+    background: rgba(247, 212, 134, 0.1);
+  }
+  .codex-cell.locked {
+    opacity: 0.42;
+  }
+  .codex-orb {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    box-shadow: inset 2px 2px 5px rgba(255,255,255,0.52), inset -2px -3px 6px rgba(0,0,0,0.55);
+  }
+  .codex-cell.locked .codex-orb {
+    background: radial-gradient(circle at 35% 30%, rgba(160, 170, 190, 0.28), rgba(45, 50, 65, 0.65)) !important;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.14);
+  }
+  .codex-name {
+    margin-top: 3px;
+    font-size: 9px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+    text-align: center;
+  }
+  .codex-new-dot {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #FFE19A;
+  }
+
+  #poster-ach-row {
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: 8px;
+    position: relative;
+    z-index: 1;
+  }
+  .ach-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 8px;
+    margin-right: 5px;
+    margin-bottom: 4px;
+    border-radius: 99px;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #F7E8C1;
+    background: rgba(245, 206, 124, 0.14);
+    border: 1px solid rgba(245, 206, 124, 0.3);
+  }
+
+  /* Selectable quote box (compliant alternative to blocked clipboard API) */
+  .poster-quote {
+    position: relative;
+    z-index: 1;
+    margin-top: 9px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 12px;
+    line-height: 1.46;
+    color: rgba(242, 246, 255, 0.92);
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .quote-hint {
+    display: block;
+    margin-top: 4px;
+    font-size: 10px;
+    color: var(--text-tertiary);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* First-Round Gentle Vote Hook inside Poster */
+  #poster-vote-nudge {
+    position: relative;
+    z-index: 1;
+    margin-top: 9px;
+    width: 100%;
+    padding: 8px 12px;
+    border-radius: 13px;
+    border: 1px solid rgba(132, 232, 255, 0.34);
+    background: rgba(124, 226, 255, 0.11);
+    color: #CFF6FF;
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    text-align: left;
+  }
+  #poster-vote-nudge.show {
+    display: flex;
+  }
+
+  .poster-foot-meta {
+    position: relative;
+    z-index: 1;
+    margin-top: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--text-tertiary);
+  }
+
+  /* Poster Actions */
+  #poster-actions {
+    display: flex;
+    flex-direction: column;
+    transition: opacity 0.25s var(--ease-out), transform 0.25s var(--ease-out);
+  }
+  #poster-actions > * + * {
+    margin-top: 8px;
+  }
+  #poster-actions.clean-hidden {
+    opacity: 0;
+    transform: translateY(14px);
+    pointer-events: none;
+  }
+
+  .xhs-share-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-gap: 7px;
+    gap: 7px;
+  }
+  .xhs-share-row .btn-main-text {
+    font-size: 12.5px;
+  }
+  .xhs-share-row .btn-sub-text {
+    font-size: 9.5px;
+  }
+
+  .poster-sub-btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    grid-gap: 7px;
+    gap: 7px;
+  }
+  .poster-sub-btns .btn-main-text {
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  #screenshot-toast {
+    position: fixed;
+    bottom: 20px;
+    bottom: calc(var(--safe-bottom) + 20px);
+    left: 50%;
+    transform: translateX(-50%) translateY(16px);
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 50;
+    transition: opacity 0.24s, transform 0.34s var(--spring);
+    white-space: nowrap;
+  }
+  #screenshot-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  @media (max-width: 358px) {
+    .hud-score-pill { min-width: 74px; padding: 4px 9px 5px; }
+    #hud-score { font-size: 16px; }
+    .hud-timer-pill { min-width: 68px; padding: 6px 10px; }
+    #hud-timer { font-size: 17px; }
+    .hud-capsule-spacer { min-width: 64px; }
+    .bottom-row > * + * { margin-left: 6px; }
+    #next-hook-pill { padding: 6px 10px 6px 7px; font-size: 11px; }
+    #next-hook-pill > * + * { margin-left: 6px; }
+    .quick-dock > * + * { margin-left: 5px; }
+    .ng-icon-btn { width: 32px; height: 32px; }
+    .ng-mini-pill { height: 32px; padding: 0 9px; font-size: 11px; }
+  }
+
+  @media (max-height: 700px) {
+    #poster-score { font-size: 38px; }
+    #poster-card { padding: 14px 13px 13px; }
+    .poster-stats { margin-top: 9px; }
+    .poster-section { margin-top: 9px; }
+    .poster-quote { margin-top: 8px; padding: 8px 10px; font-size: 11.5px; }
+    #combo-num { font-size: 26px; }
+  }
+
+  @media (max-height: 580px) {
+    #hud-bottom { bottom: 8px; bottom: calc(var(--safe-bottom) + 8px); }
+    #whisper-cue { display: none; }
+    .ghost-track-wrap { height: 100px; }
+  }
+</style>
+</head>
+<body>
+  <div id="stage-wrap">
+    <div id="boot-placeholder" aria-hidden="true"></div>
+    <p id="boot-fallback-msg">星云捏捏加载中，任意位置按住向外拖拉即可开始…</p>
+    <canvas id="game-canvas"></canvas>
+    <div id="fever-aura"></div>
+    <div id="urgency-vignette"></div>
+
+    <!-- Top Persistent HUD (Right corner reserved for XHS native capsule) -->
+    <header id="hud-top">
+      <div class="hud-score-pill ng-glass" id="score-pill">
+        <div class="hud-score-top">
+          <span class="hud-label">SCORE</span>
+          <span id="hud-mult" class="tabular">1.0×</span>
+        </div>
+        <div class="hud-score-row">
+          <span id="hud-score" class="tabular">0</span>
+        </div>
+      </div>
+
+      <div class="hud-timer-pill ng-glass" id="timer-pill">
+        <span id="hud-timer" class="tabular">30.0</span>
+        <span class="timer-unit">s</span>
+      </div>
+
+      <div class="hud-capsule-spacer" id="capsule-spacer" aria-hidden="true"></div>
+    </header>
+
+    <!-- Combo + Dynamic Island Notifications -->
+    <div id="hud-sub">
+      <div id="combo-cluster">
+        <div class="combo-line">
+          <span id="combo-num" class="tabular">×1</span>
+          <span id="combo-tag">COMBO</span>
+        </div>
+        <div class="combo-bar-track">
+          <div id="combo-bar-fill"></div>
+        </div>
+        <div id="combo-near-hint">差 1 连进入狂热</div>
+      </div>
+
+      <div id="gamble-banner" class="tabular">⚡ 狂冲 2× · 还需 3 连 · 6.0s</div>
+
+      <div id="island-toast" class="ng-glass">
+        <span id="island-dot"></span>
+        <span id="island-text">解锁新款凝胶</span>
+      </div>
+    </div>
+
+    <!-- Ghost Record Line -->
+    <aside id="ghost-rail">
+      <div class="ghost-track-wrap">
+        <div id="ghost-fill"></div>
+        <div class="ghost-target-tick"></div>
+      </div>
+      <div id="ghost-label" class="ng-glass tabular">差 0 分</div>
+    </aside>
+
+    <!-- Bottom Next Hook + Quick XHS Dock -->
+    <footer id="hud-bottom">
+      <div id="whisper-cue">
+        <span class="cue-dot"></span>
+        <span>任意位置按住向外拖拉</span>
+      </div>
+      <div class="bottom-row">
+        <div id="next-hook-pill" class="ng-glass">
+          <span id="next-hook-orb"></span>
+          <span id="next-hook-text">下一颗 · <strong>月光海盐</strong></span>
+        </div>
+        <div class="quick-dock">
+          <button id="games-btn" class="ng-icon-btn ng-glass interactive-ui" type="button" aria-label="更多游戏与作者" title="更多游戏">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="2"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="2"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="2"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="2"></rect>
+            </svg>
+          </button>
+          <button id="vote-btn" class="ng-mini-pill ng-glass interactive-ui" type="button">投票</button>
+          <button id="pass-btn" class="ng-mini-pill ng-glass gold-tint interactive-ui" type="button">通卡</button>
+          <button id="sound-btn" class="ng-icon-btn ng-glass interactive-ui" type="button" aria-label="声音开关" title="声音开关">
+            <svg id="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            <svg id="icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+              <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+              <line x1="23" y1="9" x2="17" y2="15"></line>
+              <line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Greedy Gamble Modal -->
+  <div id="gamble-modal" class="modal-layer interactive-ui" role="dialog" aria-modal="true">
+    <div class="sheet-card ng-glass-deep">
+      <div class="sheet-eyebrow">✦ 能量临界 · 贪心抉择</div>
+      <div class="sheet-title" id="gamble-title">星云蓄能已满，要见好就收吗？</div>
+      <div class="sheet-desc" id="gamble-desc">现在落袋稳拿奖励分，或者开启 6 秒双倍狂冲——稳住 3 次拉爆翻倍兑现，失误断连则押注回撤。</div>
+      <div class="choice-row">
+        <button id="btn-gamble-safe" class="ng-btn ng-btn-safe interactive-ui" type="button">
+          <span class="btn-main-text tabular" id="gamble-safe-val">稳拿 +600</span>
+          <span class="btn-sub-text">落袋为安 · 保连击</span>
+        </button>
+        <button id="btn-gamble-risk" class="ng-btn ng-btn-gold interactive-ui" type="button">
+          <span class="btn-main-text">搏 2× 狂冲</span>
+          <span class="btn-sub-text tabular" id="gamble-risk-val">6秒3连奖 +1200</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Last-Second Revive Modal -->
+  <div id="revive-modal" class="modal-layer center interactive-ui" role="dialog" aria-modal="true">
+    <div class="sheet-card ng-glass-deep">
+      <div class="revive-ring-wrap">
+        <svg viewBox="0 0 82 82">
+          <circle cx="41" cy="41" r="36" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="4.5"></circle>
+          <circle id="revive-arc" cx="41" cy="41" r="36" fill="none" stroke="#8CE8FF" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="226.19" stroke-dashoffset="0"></circle>
+        </svg>
+        <span id="revive-count" class="tabular">3</span>
+      </div>
+      <div class="sheet-eyebrow" style="justify-content:center">✦ 终场续命时刻</div>
+      <div class="sheet-title" id="revive-title">手感正热，再续 3 秒冲一波！</div>
+      <div class="sheet-desc" id="revive-desc">保留当前连击与手感，立刻加时 3.0 秒。</div>
+      <div style="margin-top:16px">
+        <button id="btn-revive-go" class="ng-btn ng-btn-primary interactive-ui" type="button">
+          <span class="btn-main-text">+3 秒极限冲刺</span>
+          <span class="btn-sub-text">保留连击 · 立即续命</span>
+        </button>
+      </div>
+      <button id="btn-revive-skip" class="revive-skip interactive-ui" type="button">直接查看结算海报</button>
+    </div>
+  </div>
+
+  <!-- Settlement Share Poster Modal -->
+  <div id="poster-modal" class="modal-layer interactive-ui" role="dialog" aria-modal="true">
+    <div id="poster-shell">
+      <section id="poster-card">
+        <div class="poster-head">
+          <span class="poster-brand">NEBULA GEL · 星云捏捏</span>
+          <div class="poster-badges" id="poster-badges"></div>
+        </div>
+
+        <div class="poster-score-block">
+          <div>
+            <div class="hud-label" style="margin-bottom:4px">30s 总得分</div>
+            <div id="poster-score" class="tabular">0</div>
+          </div>
+          <div class="poster-rank-wrap">
+            <div id="poster-rank">温柔抚摸师</div>
+            <div id="poster-record-delta" class="tabular">历史最高 0</div>
+          </div>
+        </div>
+
+        <div class="poster-stats">
+          <div class="stat-box">
+            <div class="stat-k">最高连击</div>
+            <div class="stat-v tabular" id="poster-max-combo">×0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-k">压力释放</div>
+            <div class="stat-v tabular" id="poster-release">0%</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-k">拉爆次数</div>
+            <div class="stat-v tabular" id="poster-snaps">0</div>
+          </div>
+        </div>
+
+        <div class="poster-section">
+          <div class="section-head">
+            <span>星云图鉴 · <strong id="codex-progress" class="tabular">0/9</strong></span>
+            <span id="codex-near-miss">差《月光海盐》集齐</span>
+          </div>
+          <div id="codex-grid"></div>
+        </div>
+
+        <div id="poster-ach-row"></div>
+
+        <div class="poster-quote" id="poster-quote-box">
+          <span id="poster-quote"></span>
+          <span class="quote-hint">长按上方文案可选中复制 · 也可直接发小红书笔记/评论</span>
+        </div>
+
+        <button id="poster-vote-nudge" class="interactive-ui" type="button">
+          <span>✦ 下一个解压手感由你定，点此参与今日投票</span>
+          <span>去投票 ›</span>
+        </button>
+
+        <div class="poster-foot-meta">
+          <span id="poster-daily-note">今日限定 · 错过不再有</span>
+          <span id="poster-date" class="tabular"></span>
+        </div>
+      </section>
+
+      <div id="poster-actions">
+        <button id="btn-play-again" class="ng-btn ng-btn-primary interactive-ui" type="button">
+          <span class="btn-main-text">再来一局</span>
+          <span class="btn-sub-text">零等待 · 立刻开拉</span>
+        </button>
+
+        <div class="xhs-share-row">
+          <button id="btn-xhs-video" class="ng-btn ng-btn-xhs highlight interactive-ui" type="button">
+            <span class="btn-main-text">发视频笔记</span>
+            <span class="btn-sub-text" id="video-btn-sub">本局自动实录</span>
+          </button>
+          <button id="btn-xhs-photos" class="ng-btn ng-btn-xhs interactive-ui" type="button">
+            <span class="btn-main-text">发图文笔记</span>
+            <span class="btn-sub-text">3 张名场面图集</span>
+          </button>
+          <button id="btn-xhs-comment" class="ng-btn ng-btn-xhs interactive-ui" type="button">
+            <span class="btn-main-text">晒到评论区</span>
+            <span class="btn-sub-text">带图挑衅战报</span>
+          </button>
+        </div>
+
+        <div class="poster-sub-btns">
+          <button id="btn-next-quote" class="ng-btn ng-btn-secondary interactive-ui" type="button">
+            <span class="btn-main-text">↻ 换一句配文</span>
+          </button>
+          <button id="btn-clean-shot" class="ng-btn ng-btn-secondary interactive-ui" type="button">
+            <span class="btn-main-text">纯净截图海报</span>
+          </button>
+          <button id="btn-feedback" class="ng-btn ng-btn-secondary interactive-ui" type="button" style="padding:7px 13px">
+            <span class="btn-main-text">反馈</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="screenshot-toast" class="ng-glass-deep">已隐藏按钮，直接手机截屏发给好友</div>
+
+  <script defer src="./xhs-kit.js"></script>
+  <script defer src="./game.js"></script>
+</body>
+</html>

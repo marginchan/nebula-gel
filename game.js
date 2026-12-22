@@ -500,7 +500,7 @@
   }
   function resize() {
     syncAppHeight(), DPR = Math.min(window.devicePixelRatio || 1, 2), W = window.innerWidth, H = window.innerHeight, canvas.width = Math.round(W * DPR), canvas.height = Math.round(H * DPR), ctx.setTransform(DPR, 0, 0, DPR, 0, 0), grainPattern = ctx.createPattern(grainCanvas, "repeat");
-    var topClear = Math.max(LAYOUT_CAPSULE_BOTTOM + 68, LAYOUT_SAFE_TOP + 126, H < 600 ? 84 : 132), botClear = LAYOUT_SAFE_BOTTOM + (W < 358 ? 116 : H < 600 ? 64 : 96), availH = Math.max(140, H - topClear - botClear);
+    var topClear = Math.max(LAYOUT_CAPSULE_BOTTOM + 68, LAYOUT_SAFE_TOP + 126, H < 600 ? 84 : 132), botClear = LAYOUT_SAFE_BOTTOM + (H < 600 ? 64 : 96), availH = Math.max(140, H - topClear - botClear);
     ORB_CX = W * 0.5, ORB_CY = topClear + availH * 0.5, ORB_R = Math.max(54, Math.min(W * 0.295, availH * 0.365, 146));
   }
   window.addEventListener("resize", resize, { passive: !0 }), resize();
