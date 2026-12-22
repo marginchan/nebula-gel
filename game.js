@@ -454,7 +454,17 @@
       });
     }
   };
-  var AUDIO = new SoundEngine(), canvas = document.getElementById("game-canvas"), ctx = canvas.getContext("2d", { alpha: !1 }), grainCanvas = document.createElement("canvas");
+  var AUDIO = new SoundEngine(), canvas = document.getElementById("game-canvas"), ctx = canvas.getContext("2d", { alpha: !1 }), captureCanvas = document.createElement("canvas");
+  captureCanvas.width = 400, captureCanvas.height = 428;
+  var captureCtx = captureCanvas.getContext("2d", { alpha: !1 });
+  function syncCaptureCanvas() {
+    var sw = canvas.width, sh = canvas.height;
+    if (!(!sw || !sh)) {
+      var cropW = sw, cropH = Math.min(sh, Math.round(cropW * (428 / 400))), cyPx = ORB_CY * DPR, sy = Math.max(0, Math.min(sh - cropH, Math.round(cyPx - cropH * 0.5)));
+      captureCtx.drawImage(canvas, 0, sy, cropW, cropH, 0, 0, 400, 428);
+    }
+  }
+  var grainCanvas = document.createElement("canvas");
   grainCanvas.width = 128, grainCanvas.height = 128;
   for (var gctx = grainCanvas.getContext("2d"), gImg = gctx.createImageData(128, 128), gi = 0; gi < gImg.data.length; gi += 4) {
     var gv = 128 + (Math.random() - 0.5) * 44;
@@ -655,7 +665,7 @@
   }
   function initXhsKit() {
     !window.XHSKit || typeof window.XHSKit.create != "function" || (KIT = window.XHSKit.create({
-      canvas,
+      canvas: captureCanvas,
       recordAudio: function(stream) {
         if (!AUDIO.master || !AUDIO.ctx || typeof AUDIO.ctx.createMediaStreamDestination != "function")
           return null;
@@ -1001,7 +1011,7 @@
         missingCount,
         firstMissing ? firstMissing.name : "",
         isNewBest && prevBest > 0
-      ), STATE.quoteIndex = 0, dom.posterQuote.textContent = "“" + STATE.roundQuotes[0].text + "”", dom.posterDailyNote.textContent = "今日限定《" + DAILY_MATERIAL.name + "》· 错过不再有", dom.posterDate.textContent = DAILY_MATERIAL.dateKey.replace(/-/g, "."), dom.posterActions.classList.remove("clean-hidden"), dom.posterVoteNudge.classList.toggle("show", !STATE.sessionVotedOrNudged && !!(KIT && KIT.comments)), render(0.016), KIT && KIT.notes)
+      ), STATE.quoteIndex = 0, dom.posterQuote.textContent = "“" + STATE.roundQuotes[0].text + "”", dom.posterDailyNote.textContent = "今日限定《" + DAILY_MATERIAL.name + "》· 错过不再有", dom.posterDate.textContent = DAILY_MATERIAL.dateKey.replace(/-/g, "."), dom.posterActions.classList.remove("clean-hidden"), dom.posterVoteNudge.classList.toggle("show", !STATE.sessionVotedOrNudged && !!(KIT && KIT.comments)), render(0.016), syncCaptureCanvas(), KIT && KIT.notes)
         try {
           var album = KIT.notes.finish({
             win: isNewBest || finalScore >= 3200,
@@ -1350,7 +1360,7 @@
     }
     if (render(dt), STATE.phase === "playing" && KIT && KIT.notes && !isKitPanelOpen())
       try {
-        KIT.notes.capture({
+        syncCaptureCanvas(), KIT.notes.capture({
           headline: STATE.lastHeadline,
           detail: STATE.lastDetail,
           highlight: STATE.justHighlight,
@@ -1414,7 +1424,7 @@
       friendBeat: FRIEND_BEAT,
       orbCenter: { x: ORB_CX, y: ORB_CY, r: ORB_R }
     };
-  }, initXhsKit(), resetRound(), STATE.rafId = requestAnimationFrame(tick), (KIT && KIT.ready ? KIT.ready : Promise.resolve()).then(loadSaveAsync).then(function() {
+  }, initXhsKit(), resetRound(), render(0.016), syncCaptureCanvas(), STATE.rafId = requestAnimationFrame(tick), (KIT && KIT.ready ? KIT.ready : Promise.resolve()).then(loadSaveAsync).then(function() {
     AUDIO.muted = SAVE.muted, syncMuteUI(), STATE.firstGameGuaranteedUsed = SAVE.gamesPlayed > 0, STATE.ghostTarget = Math.max(SAVE.bestScore, FRIEND_BEAT), updateGhostRail();
   });
 })();
