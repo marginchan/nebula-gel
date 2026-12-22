@@ -700,7 +700,7 @@
         STATE.gateCleared = !0, showIslandToast("✦ 通行证已永久生效", "#FFE296", 2400);
       },
       overlay: drawNoteOverlay
-    }));
+    }), dom.passBtn && (dom.passBtn.style.display = KIT && KIT.pass ? "" : "none"), dom.voteBtn && (dom.voteBtn.style.display = KIT && KIT.comments ? "" : "none"), dom.gamesBtn && (dom.gamesBtn.style.display = KIT && KIT.games ? "" : "none"));
   }
   function runWithGate(callback) {
     if (KIT && KIT.gate && typeof KIT.gate.enter == "function") {
